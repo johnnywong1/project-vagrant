@@ -1,0 +1,48 @@
+# Engineering guide
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `game/game.gd` | `Game` autoload: reads `art/sprites.json`, builds `SpriteFrames`, command-line flags |
+| `game/world/actor.gd` | Base for everything with feet and health. The node position is between the feet |
+| `game/world/player.gd` | Input, movement, sword swing |
+| `game/world/goblin.gd`, `wolf.gd` | Enemy behaviour |
+| `game/world/level.gd` | Builds tiles, collision and spawns from a level file |
+| `game/world/world.gd` | The game screen: level, spawns, camera, HUD, restart |
+| `game/combat/hitboxes.gd` (`HB`) | Rectangles measured from the feet, mirrored by facing |
+| `game/data/levels/*.json` | Levels as text grids |
+| `game/tests/` | `unit_tests.gd`, `play_tests.gd` |
+
+## Screen
+
+384 x 216, scaled by whole numbers only, nearest filtering, 16 px tiles, GL Compatibility.
+
+## Conventions
+
+- Typed GDScript. Type anything read out of a Dictionary or Array.
+- Every script starts with a `##` header saying what it does; keep it true.
+- Rules that need no scene go in small static functions so `unit_tests.gd` can call them.
+- Enemy behaviour is a script per kind until there are enough kinds to make a data table pay off.
+
+## How to add things
+
+- **Level**: copy `game/data/levels/test_hall.json`. Legend: `#` cobble, `D` dwarf block, `G` grass,
+  `d` dirt, `W` planks, `.` air, `P` player, `g` goblin, `w` wolf.
+- **Enemy**: a script extending `Actor`, a sheet in `art/sprites.json`, a letter in `world.gd` `KINDS`,
+  and a check in `play_tests.gd`.
+- **Art**: change the generator in `.claude/skills/grim-pixel-style/scripts/`, then run
+  `python tools/export_art.py`.
+
+## The three places
+
+- GitHub `project-vagrant`: the shared copy. Work on a branch, open a pull request into `main`.
+- The PC: `Documents\project-vagrant`, opened in the Godot editor.
+- The Godot MCP server only reaches the project it was started for. Point it at this folder to let
+  Claude edit and run Vagrant: from the folder, `npx -y @shin2344234/godot-mcp init` (Node.js 22+).
+
+## Lessons carried over from Project Natto
+
+- Run `godot_status` first. Close a scene before moving or deleting it.
+- Never hand-edit `project.godot` while the editor is open.
+- After autoload or many-file changes, use Project > Reload Current Project.

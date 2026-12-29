@@ -1,0 +1,11 @@
+# Godot
+.godot/
+/android/
+
+# Python tools
+__pycache__/
+
+# Web export, test logs and art scratch output
+build/
+test_results/
+out/
