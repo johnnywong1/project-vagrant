@@ -6,13 +6,17 @@
 |---|---|
 | `game/game.gd` | `Game` autoload: reads `art/sprites.json`, builds `SpriteFrames`, command-line flags |
 | `game/world/actor.gd` | Base for everything with feet and health. The node position is between the feet |
-| `game/world/player.gd` | Input, movement, sword swing |
+| `game/world/player.gd` | Input, movement, sneaking, climbing, stamina, dash, block, sword swing and parry; the `noise` signal |
+| `game/world/enemy.gd` | Shared by all enemies: patrol, hearing, sight, awareness |
+| `game/world/pushboxes.gd` | Keeps the player and enemies from overlapping |
+| `game/ui/senses_view.gd` | F3 debug view of noises and enemy sight, drawn from the real rules |
+| `game/ui/` | HUD, stamina bar, the ? and ! marks, the spark when a hit is stopped |
 | `game/world/goblin.gd`, `wolf.gd` | Enemy behaviour |
 | `game/world/level.gd` | Builds tiles, collision and spawns from a level file |
 | `game/world/world.gd` | The game screen: level, spawns, camera, HUD, restart |
 | `game/combat/hitboxes.gd` (`HB`) | Rectangles measured from the feet, mirrored by facing |
 | `game/data/levels/*.json` | Levels as text grids |
-| `game/tests/` | `unit_tests.gd`, `play_tests.gd` |
+| `game/tests/` | `unit_tests.gd`, `play_tests.gd`, and `measure_movement.tscn` (prints jump and speed numbers) |
 
 ## Screen
 
@@ -29,10 +33,10 @@
 
 - **Level**: copy `game/data/levels/test_hall.json`. Legend: `#` cobble, `D` dwarf block, `G` grass,
   `d` dirt, `W` planks, `.` air, `P` player, `g` goblin, `w` wolf.
-- **Enemy**: a script extending `Actor`, a sheet in `art/sprites.json`, a letter in `world.gd` `KINDS`,
-  and a check in `play_tests.gd`.
+- **Enemy**: a script extending `Enemy`, a sheet in `art/sprites.json`, a letter in `world.gd` `KINDS`,
+  its class in `spawn()`, and a check in `play_tests.gd`.
 - **Art**: change the generator in `.claude/skills/grim-pixel-style/scripts/`, then run
-  `python tools/export_art.py`.
+  `python tools/export_art.py`. The warrior's move animations are in `tools/moves.py`.
 
 ## The three places
 

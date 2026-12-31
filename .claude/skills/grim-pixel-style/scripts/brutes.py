@@ -160,7 +160,7 @@ def wolf(bob=0,dx=0,head=(0,0),jaw=0,fore=(0,0),hind=(0,0),fore2=(0,0),hind2=(0,
 
 # ================= HOBGOBLIN: three-quarter, one strapped pauldron, carved muscle =================
 def hob(bob=0,lean=0,left=(26,0),right=(48,0),fist=(62,42),ang=-66,off=(13,47),swing=None,behind=False,sway=0):
-    a=Art(88,72); ux,uy=lean+2,bob+6; a.o=(ux,uy); M=mover(ux,uy); G=67
+    a=Art(100,76,(4,4)); ux,uy=lean+2,bob+6; a.o=(ux,uy); M=mover(ux,uy); G=67
     def polar(o,deg):
         r=math.radians(deg); c,sn=math.cos(r),math.sin(r)
         return lambda n,k=0:(round(o[0]+c*n-sn*k),round(o[1]+sn*n+c*k))

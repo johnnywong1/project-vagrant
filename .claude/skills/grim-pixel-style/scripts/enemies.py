@@ -113,7 +113,7 @@ GG..dmmmmmmmmmmOQ...
     return edge(im)
 
 def slime(w=15,h=19,dx=0,lift=0):
-    im=size(56,40); lib.ORIGIN[:]=[dx,-lift]; cx=28+dx; base=35-lift
+    im=size(64,40); lib.ORIGIN[:]=[dx,-lift]; cx=30+dx; base=35-lift
     pts=[(cx-w,base),(cx-w+1,base-h//3),(cx-w//2,base-h*4//5),(cx,base-h),(cx+w*2//3,base-h*4//5),(cx+w-1,base-h//3),(cx+w,base),(cx+w//2,base-1),(cx+2,base+1),(cx-w//2,base-1)]
     put(im,poly(pts,'V'))
     for p,q in art('.vvvvvvv.\nvvvvvvvvv\nvvvvvvvvv\n.vvvvvvv.',cx-6,base-h//2-1).items(): im.putpixel(p,RAMPS['moss'][2])

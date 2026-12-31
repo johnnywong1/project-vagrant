@@ -9,6 +9,7 @@ var _failed: int = 0
 func _init() -> void:
 	_sprites()
 	_levels()
+	_zone_art()
 	_hitboxes()
 	print("RESULT %d/%d" % [_passed, _passed + _failed])
 	quit(1 if _failed > 0 else 0)
@@ -61,8 +62,26 @@ func _levels() -> void:
 		check(not (rows[-1] as String).contains("."), "%s: the bottom row is solid" % file)
 
 
+func _zone_art() -> void:
+	for tile: String in ["castle_cobble", "dwarf_block", "dirt", "wood_planks"]:
+		var fill: Texture2D = load("res://art/zone/%s_64.png" % tile)
+		var edges: Texture2D = load("res://art/zone/edges_%s.png" % tile)
+		check(fill != null and fill.get_size() == Vector2(64, 64), "%s: 64x64 material" % tile)
+		check(edges != null and edges.get_size() == Vector2(256, 64), "%s: 16 edge masks, 4 variants" % tile)
+	for file: String in DirAccess.get_files_at("res://game/data/levels"):
+		if file.ends_with(".json"):
+			var props: Array = _json("res://game/data/levels/" + file).get("props", [])
+			for prop: Dictionary in props:
+				check(ResourceLoader.exists("res://art/zone/prop_%s.png" % prop["art"]), "%s: prop %s exists" % [file, prop["art"]])
+
+
 func _hitboxes() -> void:
 	var right: Rect2 = HB.box(Vector2(100, 50), 1, 2, -20, 24, 20)
 	var left: Rect2 = HB.box(Vector2(100, 50), -1, 2, -20, 24, 20)
 	check(right == Rect2(102, 30, 24, 20), "box facing right: %s" % right)
 	check(left == Rect2(74, 30, 24, 20), "box facing left mirrors: %s" % left)
+	check(HB.clash(0.0, 0.05) and HB.clash(0.05, 0.0) and HB.clash(-0.05, 0.0), "attacks that begin together clash")
+	check(not HB.clash(-0.15, 0.0) and not HB.clash(0.0, 0.15), "attacks well apart do not")
+	check(not HB.clash(0.06, 0.05), "nothing clashes before either attack can hit")
+	check(not HB.clash(0.0, INF), "no clash with an enemy that is not attacking")
+	check(HB.in_front(10.0, 1, 20.0) and not HB.in_front(10.0, 1, 5.0) and HB.in_front(10.0, -1, 5.0), "front and back")

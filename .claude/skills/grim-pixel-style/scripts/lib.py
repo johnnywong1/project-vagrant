@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw
 import math
-W,H=48,40
+W,H=60,40   # 12 px wider than the first version, so no swing is cut off
 P=dict(k='140f11',d='34353b',m='565b60',M='828681',H='b9b6a3',r='47191c',R='702a27',q='94402d',l='2e1f1b',L='4d342a',w='72503a',W='94704c',
  s='7c5445',S='ad7c63',T='cfa284',b='8f856d',B='c4b99c',g='a27c36',e='f2c85a')
 P={k:tuple(int(v[i:i+2],16) for i in (0,2,4))+(255,) for k,v in P.items()}

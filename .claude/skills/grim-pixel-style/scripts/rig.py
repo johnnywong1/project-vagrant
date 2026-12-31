@@ -6,14 +6,14 @@ OUT=os.environ.get('GRIM_OUT',os.path.join(HERE,'out',''))
 os.makedirs(OUT,exist_ok=True)
 
 # ---- headgear: all drawn on the same big 14-wide head box ----
-BALD='''.....XYYY.....
-...xXXXYYYY...
-..xXXXXXXYYY..
-.xxXXXXXXXYYY.
-.xxXXXXXXXXXY.
-.xxXxxXXXXXXXY
-.xxXxXXXXkkXkY
-..xxXXXXXkeXeY
+BALD='''....lLLwL.....
+..lLLLLwwLL...
+.lLLLLLLLwwL..
+lLLlLLLLLLLwL.
+lLlLLlLLlLwXY.
+.lLlxLlXXlXXXY
+llLxXxXXXkkXkY
+.lLxXXXXXkeXeY
 ..xxxXXXXXXXXY
 ...xxxXXkkkx..
 .....xxxXXx...'''
@@ -133,6 +133,21 @@ SPEC={
  'rogue':  dict(head=ROGUE,torso=JERKIN,cape='V',sleeve=('V','v'),weapon='dagger',offhand=True,scarf=True),
  'wizard': dict(head=HAT,torso=ROBE,cape='N',sleeve=('N','n'),weapon='staff',hat=True,pack=True),
 }
+def cloth(s,low,tip,mid,dark,hi):
+    """A cloak that hangs from the shoulder, billows and ends in a torn hem."""
+    (sx,sy),(lx,ly),(tx,ty)=s,low,tip; out={}; n=max(6,sx-tx); phase=(tx*1.7+ty)%6.28
+    fly=max(0,min(1,(sx-tx-10)/8))                     # 0 hanging, 1 streaming behind
+    for i in range(n+1):
+        t=i/n; x=sx-i
+        top=sy+(ty-3-sy)*(t**(1.5-.7*fly))+math.sin(t*4.4+phase)*1.5*t*(.3+fly)
+        w=2+8*min(1,t/.55) if t<.55 else 10-7*((t-.55)/.45)**1.3*(.35+.65*fly)
+        if t>.3: w-=(0,1.5,3)[(i+tx)%3]*(.5+.5*fly)       # torn hem: hanging points along the lower edge
+        for y in range(round(top),round(top+max(1,w))):
+            if y>34: continue
+            r=(y-top)/max(1,w)
+            out[x,y]=hi if y==round(top) else dark if r>.62 or ((x+y//2)%5==0 and t>.25) else mid
+    return out
+
 CAPE={'R':('R','r','q'),'N':('N','n','U'),'V':('V','v','G')}
 
 def joined(head,body,name,least=4):
@@ -145,14 +160,14 @@ def frame(who,bob=0,lean=0,near=(26,0),far=(21,0),hand=(17,29),ang=-115,cape=((1
     robe=who=='wizard'
     if S.get('cape'):
         (a,b),(c,d)=cape; mid,dark,hi=CAPE[S['cape']]
-        cp=poly([(22+ux,24+uy),(25+ux,26+uy),(20,31),(a+3,b+2),(a,b),(c,d),(c+1,d-3),(16+ux,26+uy)],mid)
-        cp.update(line((20+ux,26+uy),(c+2,d-1),dark)); cp.update(line((22+ux,25+uy),(a+1,b-2),hi)); put(im,cp)
+        put(im,cloth((23+ux,25+uy),(a,b),(c,d),mid,dark,hi),keep='')
     if S.get('pack'): put(im,art(PACK,13+ux,22+uy))
     def leg(hx_i,f,cols):
         fx,lift=f; fy=35-lift; knee=((hx_i+fx)//2+1,(31+fy)//2)
         pts={**line((hx_i,30+min(uy,1)),knee,cols[0],3),**line(knee,(fx,fy-1),cols[1],2)}
         pts.update(art('Lww.\nlLLLw' if cols[0]=='m' else 'lLL.\nllLLL',fx-1,fy-1)); put(im,pts,keep='lLwW')
     leg(22+ux//2,far,('d','d')); leg(24+ux//2,near,('m','d'))
+    if S['weapon']=='axe' and ang>0: hand,ang=(hand[0],hand[1]-6),8     # keep the axe head out of the floor
     hx,hy=hand; rad=math.radians(ang); cx,cy=math.cos(rad),math.sin(rad)
     at=lambda n,o=0:(round(hx+cx*n-cy*o),round(hy+cy*n+cx*o))
     wp=S['weapon']
@@ -171,8 +186,11 @@ def frame(who,bob=0,lean=0,near=(26,0),far=(21,0),hand=(17,29),ang=-115,cape=((1
         put(im,{**line(at(3),at(7),'M',2),**line(at(3),at(8),'H'),at(9):'B'})
         put(im,{**line(at(2,-2),at(2,2),'g'),**line(at(0),at(-2),'L')})
     elif wp=='axe':
-        put(im,line(at(-3),at(9),'w',2))
-        put(im,{**poly([at(6,0),at(5,-5),at(10,-5),at(9,0)],'M'),**line(at(5,-5),at(10,-5),'H'),**line(at(7,1),at(7,3),'m',2)})
+        k=-1 if ang<-90 else 1            # the edge always leads the swing
+        put(im,line(at(-4),at(10),'W',1))
+        put(im,{**poly([at(5,1*k),at(3,5*k),at(6,6*k),at(10,5*k),at(8,1*k)],'m'),**line(at(5,3*k),at(8,3*k),'M'),
+                **line(at(2,5*k),at(6,6*k),'B'),**line(at(6,6*k),at(10,5*k),'B')},keep='mMB')
+        put(im,{**line(at(5),at(8),'d')},keep='d')
     elif wp=='staff':
         put(im,line(at(-6),at(10),'w',2))
         ox,oy=at(12); put(im,art('.Ij.\nIjjI\niIIj\n.ii.',ox-1,oy-2))

@@ -62,8 +62,27 @@ func hurtbox() -> Rect2:
 	return Rect2(global_position - Vector2(body_size.x / 2.0, body_size.y), body_size)
 
 
+## What the level's solid ground does to a line; empty if nothing. A start inside a tile has normal zero.
+func ray(from: Vector2, to: Vector2) -> Dictionary:
+	var query := PhysicsRayQueryParameters2D.create(from, to, 1)
+	query.hit_from_inside = true
+	return get_world_2d().direct_space_state.intersect_ray(query)
+
+
 func in_control() -> bool:
 	return _hurt_left < INVULNERABLE - STAGGER
+
+
+## Seconds until frame `first` of the playing animation, negative once it has begun.
+func time_to_frame(first: int) -> float:
+	var frames: SpriteFrames = sprite.sprite_frames
+	var anim: StringName = sprite.animation
+	var units: float = -frames.get_frame_duration(anim, sprite.frame) * sprite.frame_progress
+	for i: int in range(sprite.frame, first):
+		units += frames.get_frame_duration(anim, i)
+	for i: int in range(first, sprite.frame):
+		units -= frames.get_frame_duration(anim, i)
+	return units / frames.get_animation_speed(anim)
 
 
 func tick(delta: float) -> void:

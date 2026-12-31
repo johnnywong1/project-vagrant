@@ -18,6 +18,12 @@ func _ready() -> void:
 	for letter: String in KINDS:
 		for at: Vector2 in level.spawns.get(letter, []):
 			spawn(KINDS[letter], at)
+	var push := Pushboxes.new()
+	push.player = player
+	add_child(push)
+	var senses := SensesView.new()
+	senses.player = player
+	add_child(senses)
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -28)
 	camera.limit_left = 0
@@ -34,9 +40,9 @@ func _ready() -> void:
 		add_child(load("res://game/tests/play_tests.gd").new())
 
 
-func spawn(kind: String, at: Vector2) -> Actor:
-	var enemy: Actor = Wolf.new() if kind == "wolf" else Goblin.new()
-	enemy.set("target", player)
+func spawn(kind: String, at: Vector2) -> Enemy:
+	var enemy: Enemy = Wolf.new() if kind == "wolf" else Goblin.new()
+	enemy.target = player
 	enemy.position = at
 	enemy.add_to_group(&"enemies")
 	enemy.facing = -1

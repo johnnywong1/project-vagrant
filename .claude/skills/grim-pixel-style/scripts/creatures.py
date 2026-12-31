@@ -62,7 +62,7 @@ vvVVkkkkkkkkQ.
 .vvVVoOoOOkk..
 ..vvvvVVV.....'''
 def turtle(bob=0,dx=0,neck=0,drop=0,jaw=0,legs=(0,0,0,0)):
-    im=size(64,44); ux,uy=dx,bob; lib.ORIGIN[:]=[ux,uy]
+    im=size(76,44); ux,uy=dx+4,bob; lib.ORIGIN[:]=[ux,uy]
     def leg(x,off,c,d):
         fx=x+off; lift=2 if off>1 else 0
         put(im,poly([(x+ux-3,29+uy),(x+ux+4,29+uy),(fx+4,39-lift),(fx-3,39-lift)],c)); dot(im,FANG,(fx+1,39-lift),(fx+3,39-lift))
@@ -126,7 +126,7 @@ pPPPkePPkehh
 
 # ---------------- flying eye: veined eyeball, fleshy lid, trailing nerves ----------------
 def flying_eye(y=20,dx=0,phase=0,lid=0,glare=0,beam=0):
-    im=size(72,48); cx=28+dx; lib.ORIGIN[:]=[dx,y]
+    im=size(80,48); cx=34+dx; lib.ORIGIN[:]=[dx,y]
     w=[0,2,0,-2]
     for i,(oy,ln) in enumerate(((-3,19),(2,23),(7,17))):
         o=w[(phase+i)%4]
@@ -154,7 +154,7 @@ def flying_eye(y=20,dx=0,phase=0,lid=0,glare=0,beam=0):
 
 # ---------------- deep one: hunched brute, tentacle beard, claws, torn wings ----------------
 def deep_one(bob=0,dx=0,phase=0,arm=(0,0),arm2=(0,0),wing=0,flare=0,feet=(0,0)):
-    im=size(88,72); ux,uy=dx+6,bob+4; lib.ORIGIN[:]=[ux,uy]; w=[0,2,0,-2]
+    im=size(100,76); ux,uy=dx+10,bob+8; lib.ORIGIN[:]=[ux,uy]; w=[0,2,0,-2]
     S=lambda pts: shift(pts,ux,uy)
     def wing_(base,spread,c,bone):
         bx,by=base[0]+ux,base[1]+uy
@@ -170,8 +170,8 @@ def deep_one(bob=0,dx=0,phase=0,arm=(0,0),arm2=(0,0),wing=0,flare=0,feet=(0,0)):
             put(im,{**line((hand[0]+1,hand[1]+k-1),(hand[0]+ex,hand[1]+ey),'f',2),(hand[0]+ex+1,hand[1]+ey+1):'O',(hand[0]+ex+1,hand[1]+ey+2):'O'})
     def leg(x,off,c,c2):
         fx=x+off+ux
-        put(im,{**line((x+ux,47+uy),(fx+4,55),c,9),**line((fx+4,55),(fx,61),c2,6)})
-        put(im,poly([(fx-4,60),(fx+4,59),(fx+10,63),(fx-4,63)],c2)); dot(im,FANG,(fx+9,63),(fx+6,63),(fx+3,63))
+        put(im,{**line((x+ux,47+uy),(fx+4,59),c,9),**line((fx+4,59),(fx,65),c2,6)})
+        put(im,poly([(fx-4,64),(fx+4,63),(fx+10,67),(fx-4,67)],c2)); dot(im,FANG,(fx+9,67),(fx+6,67),(fx+3,67))
     leg(31,feet[1],'f','f')
     claw((42+ux,32+uy),(52+ux+arm2[0]//2,40+uy+arm2[1]//2),(55+ux+arm2[0],47+uy+arm2[1]),'f','f')
     body=poly(S([(22,40),(24,28),(33,21),(46,23),(52,32),(49,44),(43,51),(29,51),(23,47)]),'F')
@@ -212,17 +212,17 @@ def build(n):
     elif n=='bat':
         idle=[bat(19,flap=0),bat(20,flap=1),bat(22,flap=2),bat(20,flap=3)]
         move=[bat(19,1,0),bat(21,2,1),bat(23,1,2),bat(21,0,3)]
-        atk=[bat(14,-4,0),bat(24,3,0,4),bat(29,5,2,2),bat(22,1,3)]
+        atk=[bat(17,-4,0),bat(24,3,0,4),bat(29,5,2,2),bat(22,1,3)]
     elif n=='flying_eye':
         idle=[flying_eye(22+[0,1,2,1][i],phase=i) for i in range(4)]
         move=[flying_eye(22+[1,-1,1,-1][i],dx=2,phase=i) for i in range(4)]
-        atk=[flying_eye(21,-3,0,lid=6),flying_eye(21,-4,1,lid=-1,glare=1,beam=3),flying_eye(22,-6,2,glare=1,beam=34),flying_eye(22,-1,3,lid=3)]
+        atk=[flying_eye(24,-3,0,lid=6),flying_eye(23,-3,1,lid=-1,glare=1,beam=3),flying_eye(23,-4,2,glare=1,beam=34),flying_eye(22,-1,3,lid=3)]
     else:
         idle=[deep_one(),deep_one(bob=1,phase=1),deep_one(bob=1,phase=2,wing=1,arm2=(0,1)),deep_one(phase=3,wing=1)]
         move=[deep_one(bob=1,phase=0,feet=(6,-5),arm=(-4,0),arm2=(4,-2)),deep_one(bob=-1,phase=1,feet=(1,1)),
               deep_one(bob=1,phase=2,feet=(-5,6),arm=(4,-2),arm2=(-4,0)),deep_one(bob=-1,phase=3,feet=(1,1))]
         atk=[deep_one(bob=3,dx=-4,arm=(-14,-20),arm2=(-4,-28),wing=6,feet=(3,-3)),
              deep_one(bob=-2,dx=1,phase=1,arm=(6,-24),arm2=(12,-30),wing=8,flare=2,feet=(6,-4)),
-             deep_one(bob=5,dx=4,phase=2,arm=(16,3),arm2=(17,6),wing=-2,flare=3,feet=(7,-5)),
+             deep_one(bob=4,dx=3,phase=2,arm=(16,3),arm2=(17,6),wing=-2,flare=3,feet=(7,-5)),
              deep_one(bob=2,dx=2,phase=3,arm=(6,1),arm2=(5,2))]
     return [idle,move,atk]

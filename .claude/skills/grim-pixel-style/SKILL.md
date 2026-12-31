@@ -11,7 +11,7 @@ looks stiff, upright, front-on or flat-shaded next to it is wrong: redo it.
 ## Characters
 - Build every humanoid with `scripts/rig.py`: add a `SPEC` entry and a headgear grid. Never draw a
   separate standing sprite.
-- 48x40 frame, side view facing right, soles at y=35.
+- 60x40 frame, side view facing right, soles at y=35.
 - Big head or headgear (about 14 wide), stubby legs, crouched weight, gear trailing behind.
 - Heads are NEVER detached. Every head sits on a neck drawn as one shape with the torso;
   `joined()` in `rig.py` stops the build if a head barely touches the body. Never remove this check.
@@ -19,7 +19,9 @@ looks stiff, upright, front-on or flat-shaded next to it is wrong: redo it.
 - Head tilts slightly forward and down, like the rogue's. Set `tilt` in `SPEC` if a head looks upright.
 - Weapon swings from the rear hand. Shield or off-hand is always the top layer.
 - Neighbouring pixels vary in shade and hue. Light from the upper right.
-- Near-black inner outline and a soft lighter rim.
+- `ink.py` finishes every sheet at export: speckle merged into clusters, near-black outline lit on the
+  upper right, no grey halo. The generators still draw a rim; ink.py removes it.
+- Leave room in the frame: no weapon, wing or cloak may touch the frame edge.
 - Idle, walk and attack, 4 frames each. Attack: coil, lunge, impact, recover.
 - Non-humanoids follow the same rules: big head, low heavy pose, parts that move (see `crawler_frame`).
 
@@ -30,6 +32,12 @@ looks stiff, upright, front-on or flat-shaded next to it is wrong: redo it.
   the fist, crossguard above it, business end coming out of the thumb side.
 - The attack follows the grip. A low-held dagger rips upward; a raised club smashes down.
 - Never let a weapon sit behind the body where the grip cannot be seen.
+
+## Move animations (warrior only): `tools/moves.py`
+- Each `add(name, frames, ms, loop)` there becomes a row under idle, walk and attack in `warrior.png`,
+  listed by name in `art/sprites.json`. `export_art.py` builds it in; the game plays rows by name.
+- A new pose needs both the row and a `play`/`_once` call in `player.gd`.
+- Wall face is at x=27 and ledge top at y=20 in the frame.
 
 ## Enemies
 `scripts/enemies.py`: goblin (human-sized), hobgoblin (about 2.3x the hero), both three-quarter view,
@@ -62,10 +70,11 @@ Wolf, hobgoblin, grave warden. This is the bar for detail on anything big.
 Zone mockups have not been rebuilt. Do not use older zone images as references.
 
 ## Tiles
-`scripts/tiles.py`, 16x16, no rim.
+`scripts/zone.py` writes `art/zone`: 64x64 seamless materials (cut 4x4 into 16 px tiles), 16 edge overlays x 4
+variants per material, backdrop and props. `scripts/tiles.py` is the old set, no longer exported.
 
 ## Run
-`pip install pillow`, then `python rig.py`, `python enemies.py` and `python tiles.py` inside `scripts/`.
+`pip install pillow`, then `python tools/export_art.py` from the project folder.
 
 ## Check before delivering
 View the new art beside the reference at the same scale. Check connected limbs, nothing clipped

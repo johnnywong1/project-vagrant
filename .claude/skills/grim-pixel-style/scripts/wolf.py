@@ -13,11 +13,11 @@ W,H,G=80,56,48
 
 FRONT={'stand':[(0,0),(-1,5),(1,11)],'crouch':[(0,0),(-4,3),(3,6)],'plant':[(0,0),(2,5),(6,9)],'back':[(0,0),(-3,5),(-7,8)],
        'reach':[(0,0),(5,8),(13,10)],'high':[(0,0),(6,1),(12,-1)],'tuck':[(0,0),(-3,4),(2,6)]}
-HIND={'stand':[(0,0),(4,4),(-1,7),(0,11)],'crouch':[(0,0),(6,0),(-2,4),(1,6)],'push':[(0,0),(-2,5),(-8,6),(-12,10)],
+HIND={'trail2':[(0,0),(1,5),(-6,8),(-6,11)],'stand':[(0,0),(4,4),(-1,7),(0,11)],'crouch':[(0,0),(6,0),(-2,4),(1,6)],'push':[(0,0),(-2,5),(-8,6),(-12,10)],
       'trail':[(0,0),(-5,6),(-11,7),(-16,10)],'tuck':[(0,0),(5,3),(0,6),(4,8)],'gather':[(0,0),(7,3),(4,7),(9,8)]}
 
 def wolf(cx=40,cy=31,pitch=0,front='stand',hind='stand',ffront=None,fhind=None,jaw=0,head=0,tail=0,arch=0,lock=(1,1),dust=0,stretch=1.0,pal='brown'):
-    R=RAMPS[pal]; far,shade,body,light=R[1],R[2],R[4],R[6]; cy+=3; stretch*=0.85
+    R=RAMPS[pal]; far,shade,body,light=R[1],R[2],R[4],R[6]; stretch*=0.95
     im=Image.new('RGBA',(W,H))
     r=math.radians(-pitch); c,s=math.cos(r),math.sin(r)
     def T(x,y): x*=stretch; return (round(cx+x*c-y*s),round(cy+x*s+y*c))
@@ -47,18 +47,18 @@ def wolf(cx=40,cy=31,pitch=0,front='stand',hind='stand',ffront=None,fhind=None,j
         pts=[T(root[0]+x,root[1]+y) for x,y in table[pose]]
         if grounded: pts[-1]=(pts[-1][0],G-2)
         x,y=pts[-1]
-        parts=[('l',pts[:2],5)]+[('l',[p,q],3) for p,q in zip(pts[1:],pts[2:])]+[('p',[(x-1,y),(x+1,y),(x+3,y+1),(x-1,y+1)])]
+        parts=[('l',pts[:2],5 if near else 4)]+[('l',[p,q],2) for p,q in zip(pts[1:],pts[2:])]+[('p',[(x-1,y),(x+1,y),(x+2,y+1),(x-1,y+1)])]
         m=mask(*parts); shape(m,body if near else far)
         if near:
             for px_,py_ in m:
                 if (px_+1,py_) not in m and py_>cy+5: put((px_,py_),light)
     # far legs
-    leg((-5,1),fhind or hind,HIND,False,lock[1]); leg((10,1),ffront or front,FRONT,False,lock[0])
+    leg((-4,1),fhind or hind,HIND,False,lock[1]); leg((12,0),ffront or front,FRONT,False,lock[0])
     # big tail with a flick at the tip
     ta=math.radians(tail)
     def Tl(x,y):
         dx,dy=x+9,y+2; return T(-9+dx*math.cos(ta)-dy*math.sin(ta), -2+dx*math.sin(ta)+dy*math.cos(ta))
-    tl=mask(('p',[Tl(*p) for p in [(-9,-4),(-13,-3),(-17,-2),(-20,-4),(-23,-7),(-23,-13),(-26,-9),(-28,-11),(-28,-5),(-31,-2),(-27,-1),(-28,3),(-23,3),(-21,6),(-16,4),(-12,2),(-9,0)]]))
+    tl=mask(('p',[Tl(*p) for p in [(-9,-5),(-13,-5),(-17,-3),(-21,0),(-24,4),(-27,9),(-23,8),(-22,11),(-19,7),(-17,8),(-15,3),(-12,1),(-9,0)]]))
     # one shaggy mass: haunch, arched back, spiky shoulders
     a=arch
     trunk=mask(('p',[T(*p) for p in [(-11,-4),(-7,-6-a//2),(-3,-5-a),(1,-7-a),(1,-10-a//2),(4,-8),(5,-12),(8,-8),(10,-11),(11,-7),(14,-7),(13,-4),
@@ -68,7 +68,7 @@ def wolf(cx=40,cy=31,pitch=0,front='stand',hind='stand',ffront=None,fhind=None,j
     leg((-9,1),hind,HIND,True,lock[1]); leg((7,2),front,FRONT,True,lock[0])
     haunch=mask(('p',[T(*p) for p in [(-12,-3),(-8,-4),(-5,-1),(-6,3),(-10,4),(-12,1)]]))
     for p in haunch&trunk: put(p,body)
-    for x,y in [T(-5,-4),T(-4,-4),T(2,-7),T(3,-8),T(7,-9),T(-15,-2),T(-16,-3),T(-19,-5)]: put((x,y),light)   # a few lit tufts
+    for x,y in [T(-5,-4),T(-4,-4),T(2,-7),T(3,-8),T(7,-9),T(-13,-4),T(-16,-3),T(-19,-1)]: put((x,y),light)   # a few lit tufts
     for seg in ([(-6,-3),(-5,0),(-7,4)],[(5,-5),(6,-1),(9,1)]):          # only two fur cuts
         for p in mask(('l',[T(*q) for q in seg],1)): put(p,shade)
     # small head, carried low
@@ -84,7 +84,7 @@ def wolf(cx=40,cy=31,pitch=0,front='stand',hind='stand',ffront=None,fhind=None,j
     for p in ear&skull: put(p,body)
     put(Hd(12,-8),shade)
     for q in (Hd(16,-3),Hd(17,-2)): put(q,INK)                 # brow
-    put(Hd(16,-1),EYE)
+    put(Hd(16,-1),EYE); put((Hd(16,-1)[0]+1,Hd(16,-1)[1]),EYE)
     put(Hd(24,0),INK); put(Hd(25,0),INK); put(Hd(24,1),INK)      # nose
     if op:
         for x in (18,22): put(Hd(x,3),FANG)
@@ -122,7 +122,8 @@ def wolf(cx=40,cy=31,pitch=0,front='stand',hind='stand',ffront=None,fhind=None,j
 
 def frames(pal='brown'):
     w=lambda **k: wolf(pal=pal,**k)
-    idle=[w(),w(cy=32,tail=-6),w(cy=32,tail=-11,head=4),w(tail=-5,head=2)]
+    s=dict(ffront='back',fhind='trail2')
+    idle=[w(**s),w(cy=32,tail=-4,**s),w(cy=32,tail=-8,head=4,**s),w(tail=-3,head=2,**s)]
     run=[w(cy=30,arch=3,front='tuck',hind='gather',fhind='tuck',ffront='back',tail=10,lock=(0,0),stretch=0.9),
          w(cy=30,pitch=8,front='high',hind='push',ffront='reach',tail=0,lock=(0,1),stretch=1.05),
          w(cy=29,front='reach',hind='trail',ffront='high',fhind='push',tail=-8,lock=(0,0),stretch=1.14),
@@ -133,7 +134,7 @@ def frames(pal='brown'):
          w(front='stand',hind='stand',jaw=2,head=4)]
     pounce=[w(cy=35,front='crouch',hind='crouch',head=16,jaw=1,tail=12,stretch=0.94),
             w(cy=37,pitch=7,front='crouch',hind='crouch',head=8,jaw=2,arch=3,tail=26,stretch=0.86,dust=5),
-            w(cy=29,pitch=34,front='tuck',hind='push',jaw=2,head=-6,tail=-14,lock=(0,1),stretch=1.14,dust=14),
+            w(cy=27,pitch=34,front='tuck',hind='push',jaw=2,head=-6,tail=-14,lock=(0,1),stretch=1.14,dust=14),
             w(cy=26,pitch=23,front='high',hind='trail',jaw=5,head=-10,tail=-20,lock=(0,0),stretch=1.18),
             w(cy=26,front='reach',hind='trail',ffront='high',jaw=6,head=-4,tail=-6,lock=(0,0),stretch=1.14),
             w(cy=24,pitch=-30,front='reach',hind='trail',ffront='plant',jaw=6,head=12,tail=2,lock=(0,0),stretch=1.14),

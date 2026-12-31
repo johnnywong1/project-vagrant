@@ -3,7 +3,7 @@
 The full rules live in `.claude/skills/grim-pixel-style/SKILL.md`, with the reference GIF beside it.
 
 In short: stubby side-view characters, big heads, warm and muted colours with neighbouring pixels
-varied, light from the upper right, dark outline with a soft rim, animals with simple heads.
+varied, light from the upper right, near-black outline that catches light on the lit side, animals with simple heads.
 
 ## Status
 
@@ -15,4 +15,4 @@ varied, light from the upper right, dark outline with a soft rim, animals with s
 | Wolf (brown, grey) | Restyled, not yet confirmed |
 | Turtle, bat, flying eye, Deep One, other heroes | First pass |
 | `mecha_wolf` | Kept for a mechanical variant |
-| Tiles | Prototype: need variants, edges and corners |
+| Tiles, backdrop, props (`art/zone`) | Approved for the game 2026-12-30. `art/tiles` is the old set, no longer used |

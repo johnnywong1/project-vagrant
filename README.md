@@ -1,6 +1,7 @@
 # Project Vagrant
 
-A grim dark-fantasy 2D action roguelike in handcrafted-style pixel art, made in Godot 4.8.
+A grim dark-fantasy 2D action platformer in handcrafted-style pixel art, made in Godot 4.8. Quick to
+pick up, easy to die in if careless. Not a roguelike: the goal is a persistent world with a skill tree.
 
 Open the project in Godot and press Play. Move with A/D, jump with Space, attack with J or
 left click, restart with R. A gamepad works too.

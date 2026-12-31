@@ -1,4 +1,4 @@
-## Drives the real game and checks movement, combat and the wolf's pounce:
+## Drives the real game and checks movement, climbing, stealth, combat and the wolf's pounce:
 ##   godot --headless --path . -- --play-test
 extends Node
 
@@ -28,6 +28,726 @@ func _swing(player: Player) -> void:
 	await _frames(45)
 
 
+## Puts the player somewhere with every button released and a full stamina bar.
+func _place(player: Player, at: Vector2) -> void:
+	player.want_dir = 0.0
+	player.want_sneak = false
+	player.want_block = false
+	player.want_up = false
+	player.want_down = false
+	player.attacking = false
+	player.state = Player.State.MOVE
+	player.stamina = 1.0
+	player.velocity = Vector2.ZERO
+	player.position = at
+
+
+## Places in the test hall: the left wall ends at x 16, the dwarf ledge is x 480 to 544 with its top at 144.
+func _climbing(player: Player) -> void:
+	# the ledge is three tiles up: too high to jump, near enough to catch
+	_place(player, Vector2(455, 192))
+	await _frames(5)
+	player.want_dir = 1.0
+	player.want_jump = true
+	await _frames(50)
+	check(player.state == Player.State.HANG, "a jump catches a ledge three tiles up")
+	check(absf(player.position.y - 161.0) < 1.0, "hangs with the feet below the ledge, at y %.0f" % player.position.y)
+	var before: float = player.stamina
+	await _frames(30)
+	check(player.stamina < before and before - player.stamina < 0.15, "hanging drains stamina slowly, %.2f in half a second" % (before - player.stamina))
+	player.want_jump = true
+	await _frames(30)
+	check(player.is_on_floor() and absf(player.position.y - 144.0) < 1.0, "jump pulls up, feet at y %.0f" % player.position.y)
+
+	# walking off the edge hangs, running off it does not
+	_place(player, Vector2(490, 144))
+	await _frames(5)
+	player.want_sneak = true
+	player.want_dir = -1.0
+	var lowering: int = 0
+	var step: float = 0.0
+	var last: float = player.position.y
+	for i: int in 50:
+		await get_tree().physics_frame
+		lowering += int(player.state == Player.State.LOWER)
+		step = maxf(step, absf(player.position.y - last))
+		last = player.position.y
+	check(player.state == Player.State.HANG and player.facing == 1, "sneaking over an edge hangs from it")
+	check(lowering > 10 and step < 4.0, "climbs down over %d frames, largest step %.1f px" % [lowering, step])
+	player.want_down = true
+	await _frames(40)
+	check(player.is_on_floor() and player.position.y > 190.0, "down lets go")
+
+	# so does holding down at a full run; the ledge is one tile thick, so there is no wall to climb down
+	_place(player, Vector2(500, 144))
+	await _frames(5)
+	player.want_down = true
+	player.want_dir = -1.0
+	await _frames(40)
+	check(player.state == Player.State.HANG and player.facing == 1, "down and a direction drops into a hang")
+	player.want_down = false
+	await _frames(2)
+	player.want_dir = 1.0
+	player.want_down = true
+	await _frames(40)
+	check(player.is_on_floor() and player.position.y > 190.0, "no climbing down a one-tile ledge")
+	await _edge_and_wall(player)
+	_place(player, Vector2(500, 144))
+	await _frames(5)
+	player.want_dir = -1.0
+	await _frames(20)
+	check(player.state == Player.State.MOVE and player.position.x < 480.0, "running off an edge does not hang")
+
+	# the underside of the planks at x 224 to 240 is a wall with no ledge until its top at 128
+	_place(player, Vector2(248, 170))
+	player.want_dir = -1.0
+	await _frames(3)
+	check(player.state != Player.State.HANG, "no ledge below the top of a wall")
+
+	# the left wall goes on past what stamina allows
+	_place(player, Vector2(21, 192))
+	await _frames(5)
+	player.want_dir = -1.0
+	player.want_jump = true
+	await _frames(60)
+	check(player.is_on_floor(), "pushing against a wall without up does not stick")
+	player.want_up = true
+	player.want_jump = true
+	var top: float = player.position.y
+	var climbed: int = 0
+	for i: int in 240:
+		await get_tree().physics_frame
+		top = minf(top, player.position.y)
+		climbed += int(player.state == Player.State.CLIMB)
+	var tiles: float = (192.0 - top) / 16.0
+	check(climbed > 80 and climbed < 95, "a full bar climbs for about 1.5 s, was %.2f s" % (climbed / 60.0))
+	check(tiles > 4.5 and tiles < 6.0, "jump and climb together reach %.1f tiles" % tiles)
+	check(player.is_on_floor(), "falls when stamina runs out")
+	player.want_up = false
+	await _frames(70)
+	check(player.stamina == 1.0, "stamina refills on the ground, %.2f" % player.stamina)
+
+	# being hit knocks the player off the wall
+	player.want_up = true
+	player.want_jump = true
+	await _frames(35)
+	check(player.state == Player.State.CLIMB, "climbs again after resting")
+	player.take_hit(1, player.position.x - 5.0)
+	check(player.state == Player.State.MOVE, "a hit breaks the climb")
+	player.hp = player.max_hp
+	_place(player, Vector2(96, 192))
+	await _frames(40)
+
+
+## The wall at x 592 to 608 runs from y 112 down to 160, with a ledge on top.
+func _edge_and_wall(player: Player) -> void:
+	_place(player, Vector2(604, 112))
+	await _frames(5)
+	player.want_down = true
+	player.want_dir = -1.0
+	await _frames(40)
+	check(player.state == Player.State.HANG and absf(player.position.y - 129.0) < 1.0, "hangs at the top of the wall")
+	var before: float = player.stamina
+	await _frames(60)
+	var hang_cost: float = before - player.stamina
+	check(player.state == Player.State.HANG, "keeps hanging while down and the direction stay held")
+
+	player.want_dir = 1.0
+	before = player.stamina
+	await _frames(30)
+	var climb_cost: float = (before - player.stamina) * 2.0
+	check(player.state == Player.State.CLIMB and player.position.y > 141.0, "down and toward the wall climbs down, y %.0f" % player.position.y)
+	check(climb_cost > hang_cost * 4.0, "a second of climbing costs %.2f, of hanging %.2f" % [climb_cost, hang_cost])
+
+	player.want_down = false
+	player.want_up = true
+	var jolt: float = 0.0
+	var last: float = player.position.y
+	for i: int in 50:
+		await get_tree().physics_frame
+		jolt = maxf(jolt, absf(player.position.y - last))
+		last = player.position.y
+	check(player.state == Player.State.HANG and absf(player.position.y - 129.0) < 1.0, "climbing up ends in a hang")
+	check(jolt < 2.0, "without a jolt, largest step %.1f px" % jolt)
+	player.want_up = false
+	await _frames(2)
+	player.want_up = true
+	await _frames(30)
+	check(player.is_on_floor() and absf(player.position.y - 112.0) < 1.0, "pressing up again pulls up")
+
+	# down alone lets go
+	_place(player, Vector2(604, 112))
+	await _frames(5)
+	player.want_down = true
+	player.want_dir = -1.0
+	await _frames(40)  # off the edge, then the climb down
+	player.want_down = false
+	player.want_dir = 0.0
+	await _frames(2)
+	player.want_down = true
+	await _frames(2)
+	check(player.state == Player.State.MOVE, "down alone lets go of a wall")
+
+	# from the floor: a jump onto the wall, then one climb to the top
+	_place(player, Vector2(566, 192))
+	await _frames(10)
+	player.want_dir = 1.0
+	player.want_up = true
+	player.want_jump = true
+	await _frames(130)
+	check(player.state == Player.State.HANG and absf(player.position.y - 129.0) < 1.0, "a running jump and a climb reach the top, y %.0f, stamina %.2f" % [player.position.y, player.stamina])
+	player.want_up = false
+
+
+func _stealth(world: Node, player: Player) -> void:
+	# patrols, and stays on its platform (x 592 to 704, top at 112)
+	_place(player, Vector2(96, 192))
+	var walker: Goblin = world.call("spawn", "goblin", Vector2(648, 112))
+	var least: float = walker.position.x
+	var most: float = least
+	for i: int in 720:
+		await get_tree().physics_frame
+		least = minf(least, walker.position.x)
+		most = maxf(most, walker.position.x)
+	check(most - least > 60.0, "a goblin patrols, covering %.0f px" % (most - least))
+	check(walker.position.y < 113.0 and walker.is_unaware(), "it turns at the ends of its platform")
+	walker.queue_free()
+
+	# behind its back: sneaking is silent
+	var guard: Goblin = world.call("spawn", "goblin", Vector2(400, 192))
+	guard.patrols = false
+	guard.face(1)
+	_place(player, Vector2(340, 192))
+	await _frames(5)
+	player.want_sneak = true
+	player.want_dir = 1.0
+	await _frames(65)
+	player.want_dir = 0.0
+	check(guard.is_unaware(), "sneaking up from behind is not noticed")
+	await _swing(player)
+	check(not is_instance_valid(guard) or guard.dead, "a sneak attack kills a goblin in one hit")
+
+	# running is heard, then seen when it turns around
+	guard = world.call("spawn", "goblin", Vector2(400, 192))
+	guard.patrols = false
+	guard.face(1)
+	_place(player, Vector2(330, 192))
+	await _frames(5)
+	player.want_dir = 1.0
+	await _frames(3)
+	player.want_dir = 0.0
+	check(guard.awareness == Enemy.Awareness.SUSPICIOUS, "running behind a goblin makes it suspicious")
+	await _frames(40)
+	check(guard.awareness == Enemy.Awareness.ALERT, "it turns around and sees the player")
+
+	# out of sight it searches, then gives up
+	_place(player, Vector2(96, 192))
+	await _frames(45)
+	check(guard.awareness == Enemy.Awareness.SUSPICIOUS, "losing sight drops it back to suspicious")
+	await _frames(500)
+	check(guard.is_unaware(), "then it calms down")
+	guard.queue_free()
+
+	# walls block sight: the player is on the far side of the hanging planks (x 224 to 240, y 128 to 160)
+	guard = world.call("spawn", "goblin", Vector2(270, 192))
+	guard.ai_on = false
+	guard.face(-1)
+	_place(player, Vector2(200, 192))
+	await _frames(3)
+	check(guard.can_see(), "a goblin sees along open ground")
+	guard.position = Vector2(270, 158)
+	player.position = Vector2(200, 158)
+	check(not guard.can_see(), "but not through a wall")
+	guard.queue_free()
+	await _frames(5)
+
+
+## A goblin in reach that has seen the player and swings as soon as it may.
+func _attacker(world: Node, player: Player, side: float = 1.0) -> Goblin:
+	_place(player, Vector2(300, 192))
+	player.hp = player.max_hp
+	player.face(int(side))
+	var goblin: Goblin = world.call("spawn", "goblin", Vector2(300 + 20 * side, 192))
+	goblin.awareness = Enemy.Awareness.ALERT
+	return goblin
+
+
+## Waits for the goblin's swing to begin, then `delay` more frames, and swings.
+func _answer(player: Player, goblin: Goblin, delay: int) -> void:
+	for i: int in 120:
+		if goblin.attacking:
+			break
+		await get_tree().physics_frame
+	await _frames(delay)
+	player.want_attack = true
+	await _frames(30)
+
+
+func _dashing(player: Player) -> void:
+	_place(player, Vector2(300, 192))
+	await _frames(40)
+	player.want_dir = -1.0
+	player.want_dash = true
+	await _frames(1)
+	player.want_dir = 0.0
+	await _frames(20)
+	var gone: float = 300.0 - player.position.x
+	check(gone > 34.0 and gone < 50.0, "a dash covers about 2.5 tiles, was %.0f px" % gone)
+	check(player.state == Player.State.MOVE and player.stamina == 1.0, "a dash ends by itself and uses no stamina")
+	var from: float = player.position.x
+	player.want_dash = true
+	await _frames(5)
+	check(player.position.x == from, "no second dash straight after the first")
+	await _frames(40)
+	player.want_dash = true
+	await _frames(4)
+	check(player.state == Player.State.DASH, "dashes again after a rest")
+	check(player.take_hit(1, player.position.x + 5.0) and player.hp == player.max_hp - 1, "a dash gives no protection")
+	check(player.state == Player.State.MOVE, "a hit ends the dash")
+	player.hp = player.max_hp
+	await _frames(60)
+	player.want_jump = true
+	await _frames(12)
+	player.want_dir = 1.0
+	player.want_dash = true
+	await _frames(1)
+	var height: float = player.position.y
+	from = player.position.x
+	await _frames(9)
+	check(player.state == Player.State.DASH and absf(player.position.y - height) < 0.5, "a jump can dash, and flies level")
+	await _frames(4)
+	player.want_dir = 0.0
+	check(player.position.x - from > 34.0, "an air dash covers as much as one on the ground, %.0f px" % (player.position.x - from))
+	player.set("_dash_rest", 0.0)
+	player.want_dash = true
+	await _frames(2)
+	check(player.state == Player.State.MOVE, "only one dash per jump")
+	await _frames(60)
+
+
+## Out of a ledge hang (480 to 544, top at 144) and off the left wall (x 16).
+func _leaping(player: Player) -> void:
+	for move: String in ["jump", "dash"]:
+		_place(player, Vector2(490, 144))
+		await _frames(35)
+		player.want_sneak = true
+		player.want_dir = -1.0
+		await _frames(50)
+		check(player.state == Player.State.HANG, "hangs before the %s" % move)
+		player.want_sneak = false
+		var hung: Vector2 = player.position
+		player.want_jump = move == "jump"
+		player.want_dash = move == "dash"
+		await _frames(12)
+		check(hung.x - player.position.x > 12.0 and player.state != Player.State.PULL_UP, "a %s leaves the ledge, %.0f px" % [move, hung.x - player.position.x])
+		if move == "jump":
+			check(hung.y - player.position.y > 20.0, "and rises, %.0f px" % (hung.y - player.position.y))
+		await _frames(60)
+
+	for move: String in ["jump", "dash", "late jump"]:
+		await _onto_wall(player)
+		var held: Vector2 = player.position
+		var left: float = player.stamina
+		if move == "late jump":
+			player.want_dir = 1.0
+			await _frames(3)
+		player.want_jump = move != "dash"
+		player.want_dash = move == "dash"
+		await _frames(8)
+		check(player.position.x - held.x > 7.0 and player.facing == 1, "a %s leaves the wall, %.0f px" % [move, player.position.x - held.x])
+		if move != "dash":
+			check(player.position.y < held.y - 10.0 and left - player.stamina > 0.35, "it rises and costs stamina, %.0f px" % (held.y - player.position.y))
+		_place(player, Vector2(60, 192))
+		await _frames(40)
+
+	# W is jump and climb at once: pressed on the wall it climbs
+	await _onto_wall(player)
+	player.want_up = false
+	await _frames(3)
+	player.want_up = true
+	player.want_jump = true
+	await _frames(3)
+	check(player.state == Player.State.CLIMB, "pressing W on a wall climbs, it does not jump off")
+
+	# jumping off and back on must not get past what stamina allows
+	_place(player, Vector2(21, 192))
+	await _frames(5)
+	player.want_dir = -1.0
+	player.want_up = true
+	player.want_jump = true
+	var top: float = 192.0
+	for i: int in 400:
+		await get_tree().physics_frame
+		if player.state == Player.State.CLIMB:
+			player.want_jump = true
+		top = minf(top, player.position.y)
+	check((192.0 - top) / 16.0 < 7.0, "wall jumps alone reach %.1f tiles" % ((192.0 - top) / 16.0))
+	_place(player, Vector2(96, 192))
+	await _frames(40)
+
+
+## Every action carries its own distance.
+func _noises(world: Node, player: Player) -> void:
+	var heard: Array[float] = []
+	var listen: Callable = func(_at: Vector2, radius: float) -> void: heard.append(radius)
+	_place(player, Vector2(300, 192))
+	player.face(1)
+	await _frames(60)
+	player.noise.connect(listen)
+	player.want_sneak = true
+	player.want_dir = 1.0
+	await _frames(40)
+	check(heard.is_empty(), "sneaking is silent, heard %s" % [heard])
+	player.want_sneak = false
+	player.want_dir = 0.0
+	player.want_jump = true
+	await _frames(60)
+	check(heard == [Player.JUMP_NOISE, Player.LAND_NOISE], "a jump is quieter than its landing, %s" % [heard])
+	heard.clear()
+	await _swing(player)
+	check(heard == [Player.SWING_NOISE], "a miss, %s" % [heard])
+	heard.clear()
+	player.want_dash = true
+	await _frames(40)
+	check(heard == [Player.DASH_NOISE], "a dash, %s" % [heard])
+	heard.clear()
+	var goblin: Goblin = world.call("spawn", "goblin", player.position + Vector2(20, 0))
+	goblin.ai_on = false
+	goblin.awareness = Enemy.Awareness.ALERT
+	await _frames(5)
+	await _swing(player)
+	check(heard == [Player.HIT_NOISE], "a hit is louder than a miss, %s" % [heard])
+	goblin.queue_free()
+	heard.clear()
+	player.want_block = true
+	await _frames(20)
+	player.take_hit(1, player.position.x + 10.0)
+	player.stamina = 0.0
+	player.take_hit(1, player.position.x + 10.0)
+	check(heard == [Player.BLOCK_NOISE, Player.BREAK_NOISE], "a block, and a louder broken one, %s" % [heard])
+	player.want_block = false
+	await _frames(100)
+	heard.clear()
+	await _onto_wall(player)
+	await _frames(15)
+	check(heard.count(Player.CLIMB_NOISE) >= 2, "climbing makes small noises, %s" % [heard])
+	player.noise.disconnect(listen)
+	_place(player, Vector2(96, 192))
+	await _frames(40)
+
+
+func _onto_wall(player: Player) -> void:
+	_place(player, Vector2(21, 192))
+	await _frames(5)
+	player.want_dir = -1.0
+	player.want_up = true
+	player.want_jump = true
+	await _frames(35)
+	check(player.state == Player.State.CLIMB, "is on the wall")
+
+
+func _slamming(world: Node, player: Player) -> void:
+	var heard: Array[float] = []
+	var listen: Callable = func(_at: Vector2, radius: float) -> void: heard.append(radius)
+	player.noise.connect(listen)
+	for unaware: bool in [true, false]:
+		_place(player, Vector2(300, 192))
+		await _frames(50)
+		var wolf: Wolf = world.call("spawn", "wolf", Vector2(312, 192))
+		wolf.ai_on = false
+		wolf.awareness = Enemy.Awareness.CALM if unaware else Enemy.Awareness.ALERT
+		player.want_jump = true
+		await _frames(18)
+		heard.clear()
+		player.want_down = true
+		player.want_attack = true
+		await _frames(2)
+		check(player.state == Player.State.SLAM and player.velocity.y > 300.0, "down and attack in the air slams")
+		await _frames(12)
+		if unaware:
+			check(not is_instance_valid(wolf) or wolf.dead, "a slam kills an unaware wolf")
+		else:
+			check(wolf.hp == 1, "a slam takes two health from an aware wolf, it has %d" % wolf.hp)
+		check(heard == [Player.SLAM_NOISE], "the landing makes one loud noise, %s" % [heard])
+		check(player.state == Player.State.SLAM, "and holds the player a moment")
+		await _frames(20)
+		check(player.state == Player.State.MOVE, "then lets go")
+		if is_instance_valid(wolf):
+			wolf.queue_free()
+	player.noise.disconnect(listen)
+	_place(player, Vector2(300, 192))
+	await _frames(20)
+	player.want_down = true
+	await _swing(player)
+	check(player.state == Player.State.MOVE, "no slam from the ground")
+	player.want_down = false
+
+
+func _blocking(world: Node, player: Player) -> void:
+	_place(player, Vector2(300, 192))
+	player.hp = player.max_hp
+	player.face(1)
+	await _frames(40)
+	player.want_jump = true
+	await _frames(3)
+	check(player.stamina == 1.0, "a jump spends no stamina, %.2f left" % player.stamina)
+	await _frames(60)
+	player.stamina = 0.0
+	player.want_jump = true
+	await _frames(1)
+	check(not player.is_on_floor(), "jumps on an empty bar")
+	await _frames(120)
+
+	player.want_block = true
+	player.want_dir = -1.0
+	await _frames(30)
+	var walked: float = 300.0 - player.position.x
+	check(walked > 9.0 and walked < 14.0 and player.facing == 1, "blocking backs away slowly, %.0f px in half a second" % walked)
+	player.want_dir = 0.0
+	check(player.take_hit(1, player.position.x + 10.0) and player.hp == player.max_hp, "a block stops the hit")
+	check(absf(player.stamina - 0.65) < 0.01, "and costs stamina, %.2f left" % player.stamina)
+	await _frames(20)
+	check(absf(player.stamina - 0.65) < 0.01, "stamina does not come back behind a block")
+	player.stamina = 0.2
+	player.take_hit(1, player.position.x + 10.0)
+	check(player.state == Player.State.STAGGERED and player.hp == player.max_hp, "blocking a little short of stamina staggers")
+	player.want_attack = true
+	await _frames(5)
+	check(not player.attacking, "no attacking while staggered")
+	await _frames(45)
+	check(player.state == Player.State.MOVE and player.blocking, "the stagger passes")
+	player.take_hit(1, player.position.x - 10.0)
+	check(player.hp == player.max_hp - 1, "a block does not cover the back")
+
+	# with nothing left to pay for the hit it goes further: flat on the ground, open to hits
+	_place(player, Vector2(300, 192))
+	player.hp = player.max_hp
+	player.face(1)
+	player.want_block = true
+	await _frames(40)
+	player.stamina = 0.0
+	player.take_hit(1, player.position.x + 10.0)
+	check(player.state == Player.State.COLLAPSED and player.hp == player.max_hp, "blocking on an empty bar collapses")
+	check(player.take_hit(1, player.position.x + 10.0) and player.hp == player.max_hp - 1, "a collapsed player can be hurt")
+	await _frames(50)
+	var lying: float = player.position.x
+	player.want_dir = 1.0
+	player.want_dash = true
+	await _frames(10)
+	check(player.state == Player.State.COLLAPSED and player.position.x == lying, "it lasts through a hit, and nothing moves the player")
+	player.want_dir = 0.0
+	await _frames(25)
+	check(player.state == Player.State.MOVE and player.sprite.rotation == 0.0, "then the player stands up")
+	_place(player, Vector2(300, 192))
+	await _frames(5)
+	player.stamina = 0.5
+	player.want_block = true
+	await _frames(10)
+	player.take_hit(3, player.position.x + 10.0)
+	check(player.state == Player.State.COLLAPSED, "a heavy hit collapses with half a bar left")
+	await _frames(90)
+
+	# perfect: raised within the last few frames
+	_place(player, Vector2(300, 192))
+	player.hp = player.max_hp
+	player.face(1)
+	await _frames(40)
+	player.stamina = 0.0
+	player.want_block = true
+	await _frames(3)
+	player.take_hit(1, player.position.x + 10.0)
+	check(player.state == Player.State.MOVE and player.hp == player.max_hp, "a perfect block needs no stamina")
+	player.stamina = 1.0
+	await _frames(10)
+	player.want_block = false
+	await _frames(3)
+	player.want_block = true
+	await _frames(3)
+	player.take_hit(1, player.position.x + 10.0)
+	check(player.stamina < 0.7, "tapping block over and over is never perfect")
+
+	# and against a real swing
+	var goblin: Goblin = _attacker(world, player)
+	player.want_block = true
+	await _frames(70)
+	check(player.hp == player.max_hp and absf(player.stamina - 0.65) < 0.01, "one goblin swing costs one block, %.2f left" % player.stamina)
+	goblin.queue_free()
+	player.want_block = false
+	await _frames(5)
+
+
+func _parrying(world: Node, player: Player) -> void:
+	for side: float in [1.0, -1.0]:
+		var goblin: Goblin = _attacker(world, player, side)
+		await _answer(player, goblin, 0)
+		check(player.hp == player.max_hp and goblin.hp == 2 and goblin.is_stunned(), "swinging together parries, side %.0f" % side)
+		await _frames(10)
+		await _swing(player)
+		check(goblin.hp == 1, "a parried goblin is open to a hit")
+		goblin.queue_free()
+		await _frames(5)
+
+	# a parry can be cut short with a dash, even right after another dash; a plain swing can't
+	var open: Goblin = _attacker(world, player)
+	for i: int in 120:
+		if open.attacking:
+			break
+		await get_tree().physics_frame
+	player.want_attack = true
+	for i: int in 30:
+		await get_tree().physics_frame
+		if open.is_stunned():
+			break
+	player.set("_dash_rest", 0.5)
+	player.want_dir = -1.0
+	player.want_dash = true
+	await _frames(2)
+	check(open.is_stunned() and player.state == Player.State.DASH and not player.attacking, "a dash cuts a parry short")
+	open.queue_free()
+	player.want_dir = 0.0
+	await _frames(60)
+	player.want_attack = true
+	await _frames(3)
+	player.want_dash = true
+	await _frames(2)
+	check(player.state == Player.State.MOVE and player.attacking, "but not a plain swing")
+	await _frames(45)
+
+	var late: Goblin = _attacker(world, player)
+	await _answer(player, late, 10)
+	check(player.hp == player.max_hp - 1 and not late.is_stunned(), "swinging too late is no parry")
+	late.queue_free()
+	await _frames(40)
+
+	var away: Goblin = _attacker(world, player)
+	player.face(-1)
+	await _answer(player, away, 0)
+	check(player.hp == player.max_hp - 1 and not away.is_stunned(), "no parry with your back turned")
+	away.queue_free()
+	await _frames(40)
+
+	_place(player, Vector2(300, 192))
+	player.hp = player.max_hp
+	player.face(1)
+	var wolf: Wolf = world.call("spawn", "wolf", Vector2(410, 192))
+	wolf.ai_on = false
+	await _frames(20)
+	wolf.face(-1)
+	wolf.start_attack("pounce", 110.0)
+	while wolf.position.x - player.position.x > 78.0 and wolf.state == Wolf.State.ATTACK:
+		await get_tree().physics_frame
+	player.want_attack = true
+	await _frames(30)
+	check(player.hp == player.max_hp and wolf.hp == 3 and wolf.is_stunned(), "a pounce can be parried in the air")
+	wolf.queue_free()
+	await _frames(40)
+
+
+## Bodies block: walking, dashing and pouncing all stop at the other one.
+func _bodies(world: Node, player: Player) -> void:
+	for kind: String in ["goblin", "wolf"]:
+		_place(player, Vector2(330, 192))
+		var enemy: Enemy = world.call("spawn", kind, Vector2(390, 192))
+		enemy.ai_on = false
+		await _frames(10)
+		var apart: float = (player.body_size.x + enemy.body_size.x) / 2.0 - 0.5
+		var stood: float = enemy.position.x
+		var least: float = 999.0
+		player.want_dir = 1.0
+		for i: int in 90:
+			await get_tree().physics_frame
+			least = minf(least, enemy.position.x - player.position.x)
+		player.want_dir = 0.0
+		check(least >= apart and absf(enemy.position.x - stood) < 2.0, "walking into a %s stops, gap %.1f" % [kind, least])
+		player.want_dash = true
+		for i: int in 30:
+			await get_tree().physics_frame
+			least = minf(least, enemy.position.x - player.position.x)
+		check(least >= apart, "a dash does not pass through a %s, gap %.1f" % [kind, least])
+		# dropped on its head: slides off to one side
+		_place(player, enemy.position + Vector2(1, -40))
+		await _frames(60)
+		check(player.is_on_floor() and absf(enemy.position.x - player.position.x) >= apart, "landing on a %s slides off" % kind)
+		enemy.queue_free()
+		await _frames(3)
+
+	# a pounce from close up ends against the player, not inside or behind them
+	_place(player, Vector2(330, 192))
+	player.hp = player.max_hp
+	var wolf: Wolf = world.call("spawn", "wolf", Vector2(362, 192))
+	wolf.ai_on = false
+	await _frames(10)
+	wolf.face(-1)
+	wolf.start_attack("hop", 32.0)
+	var inside: int = 0
+	for i: int in 60:
+		await get_tree().physics_frame
+		inside += int(wolf.hurtbox().intersects(player.hurtbox()))
+	check(inside == 0 and wolf.position.x > player.position.x and player.hp < player.max_hp, "a hop hits and stops at the body, %d frames inside" % inside)
+	wolf.queue_free()
+	player.hp = player.max_hp
+	await _frames(30)
+
+
+## Sight is a cone from the eyes; hearing is a circle.
+func _cone(world: Node, player: Player) -> void:
+	_place(player, Vector2(96, 192))
+	var guard: Goblin = world.call("spawn", "goblin", Vector2(400, 192))
+	guard.ai_on = false
+	guard.face(1)
+	await _frames(3)
+	check(guard.in_view(Vector2(480, 192)), "sees straight ahead")
+	check(not guard.in_view(Vector2(440, 140)), "not far above the cone")
+	check(not guard.in_view(Vector2(360, 192)), "not behind")
+	guard.awareness = Enemy.Awareness.ALERT
+	check(guard.in_view(Vector2(440, 140)) and not guard.in_view(Vector2(360, 192)), "an alert cone is wider, still not behind")
+	guard.queue_free()
+	await _frames(3)
+
+
+## The F3 view has to agree with what enemies really hear and see.
+func _senses_view(world: Node, player: Player) -> void:
+	var view: SensesView = world.find_children("*", "SensesView", true, false)[0]
+	check(not view.visible, "the senses view starts hidden")
+	var press := InputEventKey.new()
+	press.physical_keycode = SensesView.KEY
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(3)
+	check(view.visible, "F3 shows the senses view")
+
+	_place(player, Vector2(300, 192))
+	await _frames(70)
+	check(view.rings.is_empty(), "standing still makes no rings, there are %d" % view.rings.size())
+	player.want_dir = 1.0
+	await _frames(3)
+	player.want_dir = 0.0
+	check(view.rings.size() == 1 and view.rings[0]["radius"] == Player.RUN_NOISE, "a running step makes one ring")
+
+	# every spot around a guard: inside the drawn area exactly when the guard sees a player there
+	var guard: Goblin = world.call("spawn", "goblin", Vector2(270, 192))
+	guard.ai_on = false
+	guard.face(-1)
+	await _frames(3)
+	for mood: Enemy.Awareness in [Enemy.Awareness.CALM, Enemy.Awareness.ALERT]:
+		guard.awareness = mood
+		var area: PackedVector2Array = [guard.eyes()]
+		area.append_array(SensesView.outline(guard))
+		var wrong: int = 0
+		var seen: int = 0
+		for x: int in range(80, 460, 5):
+			for y: int in range(40, 192, 5):
+				player.position = Vector2(x + 0.5, y + 0.5)  # off the tile edges, where a wall ray could go either way
+				var sees: bool = guard.can_see()
+				seen += int(sees)
+				wrong += int(sees != Geometry2D.is_point_in_polygon(player.position + Enemy.CHEST, area))
+		check(seen > 20 and wrong <= seen / 20, "the drawn area matches %d seen spots, %d differ" % [seen, wrong])
+	guard.queue_free()
+	Input.parse_input_event(press)
+	await _frames(3)
+	check(not view.visible, "F3 hides it again")
+
+
 func _run() -> void:
 	var world: Node = get_parent()
 	var player: Player = world.get("player")
@@ -51,6 +771,7 @@ func _run() -> void:
 
 	var goblin: Goblin = world.call("spawn", "goblin", player.position + Vector2(20, 0))
 	goblin.ai_on = false
+	goblin.awareness = Enemy.Awareness.ALERT
 	await _frames(10)
 	player.face(1)
 	await _swing(player)
@@ -60,6 +781,20 @@ func _run() -> void:
 	await _swing(player)
 	check(not is_instance_valid(goblin) or goblin.dead, "a second swing kills it")
 
+	await _climbing(player)
+	await _stealth(world, player)
+	await _senses_view(world, player)
+	await _bodies(world, player)
+	await _cone(world, player)
+	await _dashing(player)
+	await _leaping(player)
+	await _slamming(world, player)
+	await _noises(world, player)
+	await _blocking(world, player)
+	await _parrying(world, player)
+
+	_place(player, Vector2(96, 192))
+	await _frames(40)
 	player.hp = player.max_hp
 	var wolf: Wolf = world.call("spawn", "wolf", player.position + Vector2(110, 0))
 	wolf.ai_on = false

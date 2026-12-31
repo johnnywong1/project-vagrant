@@ -2,7 +2,7 @@
  "warrior": {
   "file": "res://art/characters/warrior.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
@@ -39,13 +39,227 @@
      180
     ],
     "loop": false
+   },
+   "block_raise": {
+    "row": 3,
+    "ms": [
+     40,
+     40,
+     60
+    ],
+    "loop": false
+   },
+   "block_hold": {
+    "row": 4,
+    "ms": [
+     220,
+     220,
+     220,
+     220
+    ],
+    "loop": true
+   },
+   "block_walk": {
+    "row": 5,
+    "ms": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "loop": true
+   },
+   "block_hit": {
+    "row": 6,
+    "ms": [
+     60,
+     90,
+     90
+    ],
+    "loop": false
+   },
+   "perfect_block": {
+    "row": 7,
+    "ms": [
+     50,
+     90,
+     90,
+     90
+    ],
+    "loop": false
+   },
+   "stagger": {
+    "row": 8,
+    "ms": [
+     80,
+     120,
+     200,
+     200,
+     120
+    ],
+    "loop": false
+   },
+   "dash": {
+    "row": 9,
+    "ms": [
+     30,
+     50,
+     50,
+     50
+    ],
+    "loop": false
+   },
+   "roll": {
+    "row": 10,
+    "ms": [
+     50,
+     60,
+     60,
+     60,
+     60,
+     60
+    ],
+    "loop": false
+   },
+   "parry": {
+    "row": 11,
+    "ms": [
+     50,
+     110,
+     80,
+     130
+    ],
+    "loop": false
+   },
+   "climb_up": {
+    "row": 12,
+    "ms": [
+     110,
+     110,
+     110,
+     110
+    ],
+    "loop": true
+   },
+   "climb_down": {
+    "row": 13,
+    "ms": [
+     120,
+     120,
+     120,
+     120
+    ],
+    "loop": true
+   },
+   "wall_cling": {
+    "row": 14,
+    "ms": [
+     260,
+     260
+    ],
+    "loop": true
+   },
+   "edge_hang": {
+    "row": 15,
+    "ms": [
+     240,
+     240,
+     240,
+     240
+    ],
+    "loop": true
+   },
+   "edge_drop": {
+    "row": 16,
+    "ms": [
+     80,
+     80,
+     80,
+     80
+    ],
+    "loop": false
+   },
+   "hang_to_climb": {
+    "row": 17,
+    "ms": [
+     70,
+     70
+    ],
+    "loop": false
+   },
+   "pull_up": {
+    "row": 18,
+    "ms": [
+     60,
+     60,
+     60,
+     60
+    ],
+    "loop": false
+   },
+   "sneak": {
+    "row": 19,
+    "ms": [
+     150,
+     150,
+     150,
+     150,
+     150,
+     150
+    ],
+    "loop": true
+   },
+   "sneak_idle": {
+    "row": 20,
+    "ms": [
+     420,
+     420
+    ],
+    "loop": true
+   },
+   "collapse": {
+    "row": 21,
+    "ms": [
+     80,
+     100,
+     380,
+     380,
+     220,
+     140
+    ],
+    "loop": false
+   },
+   "slam_start": {
+    "row": 22,
+    "ms": [
+     60,
+     60
+    ],
+    "loop": false
+   },
+   "slam_fall": {
+    "row": 23,
+    "ms": [
+     70,
+     70
+    ],
+    "loop": true
+   },
+   "slam_land": {
+    "row": 24,
+    "ms": [
+     80,
+     120,
+     100
+    ],
+    "loop": false
    }
   }
  },
  "rogue": {
   "file": "res://art/characters/rogue.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
@@ -88,7 +302,7 @@
  "wizard": {
   "file": "res://art/characters/wizard.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
@@ -131,7 +345,7 @@
  "base": {
   "file": "res://art/characters/base.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
@@ -174,11 +388,11 @@
  "hood": {
   "file": "res://art/characters/hood.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
-   23,
+   24,
    37
   ],
   "anims": {
@@ -217,7 +431,7 @@
  "coif": {
   "file": "res://art/characters/coif.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
@@ -260,7 +474,7 @@
  "crow": {
   "file": "res://art/characters/crow.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [
@@ -346,12 +560,12 @@
  "hobgoblin": {
   "file": "res://art/enemies/hobgoblin.png",
   "frame": [
-   88,
-   72
+   100,
+   76
   ],
   "anchor": [
-   41,
-   69
+   45,
+   73
   ],
   "anims": {
    "idle": {
@@ -389,11 +603,11 @@
  "slime": {
   "file": "res://art/enemies/slime.png",
   "frame": [
-   56,
+   64,
    40
   ],
   "anchor": [
-   28,
+   30,
    38
   ],
   "anims": {
@@ -436,7 +650,7 @@
    56
   ],
   "anchor": [
-   42,
+   40,
    49
   ],
   "anims": {
@@ -547,7 +761,7 @@
    56
   ],
   "anchor": [
-   42,
+   40,
    49
   ],
   "anims": {
@@ -697,7 +911,7 @@
  "turtle": {
   "file": "res://art/enemies/turtle.png",
   "frame": [
-   64,
+   76,
    44
   ],
   "anchor": [
@@ -783,11 +997,11 @@
  "flying_eye": {
   "file": "res://art/enemies/flying_eye.png",
   "frame": [
-   72,
+   80,
    48
   ],
   "anchor": [
-   21,
+   27,
    37
   ],
   "anims": {
@@ -826,12 +1040,12 @@
  "deep_one": {
   "file": "res://art/enemies/deep_one.png",
   "frame": [
-   88,
-   72
+   100,
+   76
   ],
   "anchor": [
-   49,
-   65
+   53,
+   69
   ],
   "anims": {
    "idle": {
@@ -912,7 +1126,7 @@
  "crawler": {
   "file": "res://art/enemies/crawler.png",
   "frame": [
-   48,
+   60,
    40
   ],
   "anchor": [

@@ -6,16 +6,17 @@
 
 Suites (headless, no window needed):
   unit   data and rules: sprite sheets match art/sprites.json, level files, hitboxes
-  play   the real game is driven: walk, jump, sword hits, the wolf's pounce, death
+  play   the real game is driven: walk, jump, climb, stealth, sword hits, the wolf's pounce, death
 
 Logs go to test_results/. Exit code 1 if anything failed, or if a script printed an error.
 """
 import argparse, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SUITES = {
     "unit": ["-s", "res://game/tests/unit_tests.gd"],
-    "play": ["--", "--play-test"],
+    "play": ["--fixed-fps", "60", "--", "--play-test"],  # fixed steps: same physics, no waiting on the clock
 }
 
 def main() -> int:
@@ -28,14 +29,19 @@ def main() -> int:
     out.mkdir(exist_ok=True)
     # build the import cache and class list first, so a fresh clone works
     subprocess.run([args.godot, "--headless", "--path", args.project, "--import"], capture_output=True, timeout=300)
-    failed = 0
-    for name in [s for s in args.only.split(",") if s] or list(SUITES):
+    def play(name: str) -> tuple[str, int]:
         cmd = [args.godot, "--headless", "--path", args.project, *SUITES[name]]
         try:
             run = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
-            log, code = run.stdout + run.stderr, run.returncode
+            return run.stdout + run.stderr, run.returncode
         except subprocess.TimeoutExpired:
-            log, code = "timed out", 1
+            return "timed out", 1
+
+    failed = 0
+    names = [s for s in args.only.split(",") if s] or list(SUITES)
+    with ThreadPoolExecutor() as pool:
+        results = list(pool.map(play, names))
+    for name, (log, code) in zip(names, results):
         (out / f"{name}.txt").write_text(log, encoding="utf-8")
         score = re.search(r"RESULT (\d+)/(\d+)", log)
         errors = [l for l in log.splitlines() if l.startswith(("SCRIPT ERROR", "ERROR:"))]
