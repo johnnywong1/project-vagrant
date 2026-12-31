@@ -39,7 +39,7 @@ func _separate(enemy: Enemy) -> void:
 		side = before["side"]
 	var need: float = (mine.end.x - theirs.position.x if side > 0.0 else theirs.end.x - mine.position.x) + SKIN
 	if level and need > SKIN:
-		var share: float = 0.5  # how much of the push the player takes
+		var share: float = 0.0  # how much of the push the player takes; none if the enemy only turned round
 		if not before.is_empty():
 			var forward: float = maxf(0.0, (player.global_position.x - float(before["px"])) * side)
 			var oncoming: float = maxf(0.0, (float(before["ex"]) - enemy.global_position.x) * side)

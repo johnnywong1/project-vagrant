@@ -613,7 +613,7 @@ func _blocking(world: Node, player: Player) -> void:
 	await _frames(20)
 	leaper.face(-1)
 	leaper.start_attack("pounce", 110.0)
-	while leaper.position.x - player.position.x > 42.0 and leaper.state == Wolf.State.ATTACK:
+	while leaper.position.x - player.position.x > 52.0 and leaper.state == Wolf.State.ATTACK:
 		await get_tree().physics_frame
 	var met: float = leaper.position.x
 	player.want_block = true
@@ -739,7 +739,7 @@ func _wolf_attacks(world: Node, player: Player) -> void:
 		_place(player, Vector2(300, 192))
 		player.face(1)
 		player.hp = player.max_hp
-		var distance: float = 40.0 if kind == "bite" else 100.0
+		var distance: float = 52.0 if kind == "bite" else 100.0
 		var wolf: Wolf = world.call("spawn", "wolf", Vector2(300 + distance, 192))
 		wolf.ai_on = false
 		await _frames(30)
@@ -761,19 +761,20 @@ func _wolf_attacks(world: Node, player: Player) -> void:
 
 	_place(player, Vector2(300, 192))
 	player.hp = player.max_hp
-	var short: Wolf = world.call("spawn", "wolf", Vector2(360, 192))
+	var short: Wolf = world.call("spawn", "wolf", Vector2(370, 192))
 	short.ai_on = false
 	await _frames(30)
 	short.face(-1)
-	short.start_attack("bite", 40.0)
+	short.start_attack("bite", 56.0)
 	await _frames(60)
 	check(player.hp == player.max_hp, "a bite misses a player out of reach")
 	short.queue_free()
 
-	for what: String in ["stands", "walks in", "walks away", "jumps in", "is untouchable"]:
+	for what: String in ["stands", "walks in", "walks away", "jumps in", "blocks", "is untouchable"]:
 		var deepest: float = 0.0
 		var longest: int = 0
-		for distance: float in [40.0, 62.0, 85.0, 110.0, 135.0, 158.0]:
+		var nearest: float = 999.0
+		for distance: float in [52.0, 68.0, 85.0, 110.0, 135.0, 158.0]:
 			_place(player, Vector2(300, 192))
 			player.face(1)
 			player.hp = player.max_hp
@@ -786,6 +787,8 @@ func _wolf_attacks(world: Node, player: Player) -> void:
 			for i: int in 90:
 				if what == "is untouchable":
 					player.set("_hurt_left", 0.2)
+				elif what == "blocks":
+					player.want_block = true
 				elif i == 20 and what != "stands":
 					player.want_dir = -1.0 if what == "walks away" else 1.0
 				if i == 36 and what == "jumps in":
@@ -799,9 +802,13 @@ func _wolf_attacks(world: Node, player: Player) -> void:
 				else:
 					inside = 0
 			player.want_dir = 0.0
+			player.want_block = false
+			nearest = minf(nearest, absf(wolf.position.x - player.position.x))
 			wolf.queue_free()
 			await _frames(3)
 		check(longest <= 3, "a wolf's attack stays out of a player who %s: %d ticks inside, %.0f px deep" % [what, longest, deepest])
+		if what in ["stands", "blocks"]:  # 13 px of shield and 29 px of head, as drawn
+			check(nearest >= 42.0, "and leaves room for its head and their shield when a player %s: %.0f px" % [what, nearest])
 	player.set("_hurt_left", 0.0)
 	player.hp = player.max_hp
 	await _frames(30)
@@ -979,7 +986,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 		top = minf(top, wolf.position.y)
 	check(from.y - top > 25.0, "the pounce rises in an arc, peak %.0f px" % (from.y - top))
-	check(from.x - wolf.position.x > 80.0, "the pounce covers ground, %.0f px" % (from.x - wolf.position.x))
+	check(from.x - wolf.position.x > 60.0, "the pounce covers ground, %.0f px" % (from.x - wolf.position.x))
 	check(player.hp < player.max_hp, "the pounce hits a player in its path")
 	check(wolf.state == Wolf.State.PROWL and wolf.is_on_floor(), "the wolf lands and prowls again")
 

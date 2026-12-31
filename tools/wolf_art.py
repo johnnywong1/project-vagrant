@@ -152,7 +152,7 @@ def frames(pal='brown'):
     return {'idle':idle,'run':run,'bite':bite,'pounce':pounce}
 
 # ms: length of each frame. dx, dy: where it is on each; the game takes the full reach and the peak from them
-PATH={'bite':{'dx':[0,0,10,10,10,10],'dy':[0,0,0,0,0,0],'ms':[120,240,60,90,150,200]},
+PATH={'bite':{'dx':[0,0,16,16,16,16],'dy':[0,0,0,0,0,0],'ms':[120,240,60,90,150,200]},
       'pounce':{'dx':[0,0,0,14,44,84,120,140,140,140],'dy':[0,0,0,-12,-30,-36,-18,0,0,0],'ms':[140,200,240,70,90,130,80,150,170,180]}}
 BG=(24,21,23,255)
 def big(im,k):

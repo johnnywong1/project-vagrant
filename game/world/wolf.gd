@@ -11,9 +11,13 @@ const MOVES := {"bite": Vector2i(2, 3), "pounce": Vector2i(3, 7)}
 ## the first and last frame that can hurt; before them is the wind-up, after them the follow-through
 const STRIKES := {"bite": Vector2i(2, 3), "pounce": Vector2i(3, 6)}
 const REST := {"bite": 0.9, "pounce": 1.4}
-const MUZZLE := 26.0       # px from the feet to the nose: nobody stands closer to its front than this
-const BITE_FROM := 46.0
-const POUNCE_FROM := 60.0
+const NOSE := 29.0         # px from the feet, as drawn: a blade that meets the head hits
+const TAIL := 20.0
+const MUZZLE := 39.0       # px kept clear in front: the nose and room for the player's shield
+const SHIELD := 11.0       # a bite is stopped this much sooner by a raised block
+const RUMP := 22.0         # and behind
+const BITE_FROM := 58.0
+const POUNCE_FROM := 66.0
 const POUNCE_TO := 160.0
 const HEADROOM := 14.0     # coming down this close above the player, it already makes way
 const SLIDE := 8.0         # px a tick, off the player's head
@@ -35,20 +39,20 @@ func _init() -> void:
 	search_speed = 60.0
 	sight = 160.0
 	mark_height = 39.0
+	push_speed = 11.0  # a long body takes too long to clear at the usual speed
 
 
 func start_attack(kind: String, distance: float) -> void:
 	state = State.ATTACK
 	attack_name = kind
 	_clock = 0.0
-	push_speed = 12.0 if kind == "pounce" else 0.0
 	_has_hit = false
 	_from = global_position
 	_along = _from.x
 	var dx: Array = _motion()["dx"]
 	_reach = dx[-1]
 	if kind == "pounce":  # comes down with its jaws on the player, not its feet
-		_reach = clampf(distance - MUZZLE, 30.0, _reach)
+		_reach = clampf(distance - MUZZLE, 24.0, _reach)
 	sprite.stop()
 	sprite.speed_scale = 1.0
 	sprite.animation = kind
@@ -93,7 +97,7 @@ func _prowl() -> void:
 		start_attack("bite", dist)
 	elif _cooldown <= 0.0 and is_on_floor() and dist > POUNCE_FROM and dist < POUNCE_TO:
 		start_attack("pounce", dist)
-	elif dist > 36.0:
+	elif dist > MUZZLE + 8.0:
 		velocity.x = SPEED * facing
 
 
@@ -171,14 +175,24 @@ func _slides_off() -> bool:
 ## A bite reaches as far as the jaws do in the lunge. In a pounce the claws come first, then the body.
 func attack_box() -> Rect2:
 	if attack_name == "bite":
-		return HB.box(global_position, facing, 6, -22, 34, 22)
-	return HB.box(global_position, facing, -8, -20, 42, 24)
+		return HB.box(global_position, facing, 6, -22, 36 + _shield(), 22)
+	return HB.box(global_position, facing, -8, -20, 50, 24)
 
 
-## Its head sticks out well past its feet, so the player is kept off that too.
+## Its head sticks out well past its feet, so the player and their shield are kept off that too.
 func pushbox() -> Rect2:
-	var body: Rect2 = hurtbox()
-	return body.grow_side(SIDE_RIGHT if facing > 0 else SIDE_LEFT, MUZZLE - body_size.x / 2.0)
+	return HB.box(global_position, facing, -RUMP, -body_size.y, RUMP + MUZZLE + _shield(), body_size.y)
+
+
+## The jaws close on a raised shield, not on the player behind it.
+func _shield() -> float:
+	if state != State.ATTACK or attack_name != "bite" or not is_instance_valid(target) or not target.blocking:
+		return 0.0
+	return SHIELD if HB.in_front(target.global_position.x, target.facing, global_position.x) else 0.0
+
+
+func hurtbox() -> Rect2:
+	return HB.box(global_position, facing, -TAIL, -body_size.y, TAIL + NOSE, body_size.y)
 
 
 ## The whole leap is one long hit, so it can be parried at any point in the air; a bite, as the jaws close.
@@ -202,7 +216,6 @@ func parried(from_x: float, stun: float = PARRY_STUN) -> void:
 
 func _end_attack() -> void:
 	state = State.PROWL
-	push_speed = 0.0
 	_cooldown = REST.get(attack_name, 1.0)
 	sprite.play(&"idle")
 
