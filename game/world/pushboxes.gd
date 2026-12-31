@@ -28,7 +28,7 @@ func _physics_process(_delta: float) -> void:
 
 func _separate(enemy: Enemy) -> void:
 	var mine: Rect2 = player.hurtbox()
-	var theirs: Rect2 = enemy.hurtbox()
+	var theirs: Rect2 = enemy.pushbox()
 	var dx: float = enemy.global_position.x - player.global_position.x
 	var level: bool = mine.position.y < theirs.end.y and theirs.position.y < mine.end.y
 	var id: int = enemy.get_instance_id()
@@ -37,7 +37,7 @@ func _separate(enemy: Enemy) -> void:
 	# side by side last tick too: it can't have changed sides, however deep it got
 	if level and before.get("level", false) and absf(dx - float(before["dx"])) < JUMPED:
 		side = before["side"]
-	var need: float = (mine.size.x + theirs.size.x) / 2.0 + SKIN - dx * side
+	var need: float = (mine.end.x - theirs.position.x if side > 0.0 else theirs.end.x - mine.position.x) + SKIN
 	if level and need > SKIN:
 		var share: float = 0.5  # how much of the push the player takes
 		if not before.is_empty():
@@ -48,7 +48,7 @@ func _separate(enemy: Enemy) -> void:
 		var held: bool = player.state in HELD
 		if held:
 			share = 0.0
-		var left: float = minf(need, MAX_PUSH)
+		var left: float = minf(need, maxf(MAX_PUSH, enemy.push_speed))
 		left -= _shove(player, -side * left * share)
 		left -= _shove(enemy, side * left)
 		if left > SKIN and not held:  # the enemy is against a wall

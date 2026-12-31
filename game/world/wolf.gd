@@ -1,4 +1,4 @@
-## Wolf: patrols, and once it sees you runs you down, hops at close range and pounces in a long arc from farther off.
+## Wolf: patrols, and once it sees you runs you down, bites at close range and pounces in a long arc from farther off.
 ## The frames and how far each attack travels come from the art (sprites.json "motion").
 class_name Wolf
 extends Enemy
@@ -6,8 +6,17 @@ extends Enemy
 enum State { PROWL, ATTACK }
 
 const SPEED := 95.0
-## first airborne frame, and the frame where it lands
-const AIRBORNE := {"hop": Vector2i(1, 2), "pounce": Vector2i(2, 6)}
+## the frames that carry it forward: the first one, and the one after the last
+const MOVES := {"bite": Vector2i(2, 3), "pounce": Vector2i(3, 7)}
+## the first and last frame that can hurt; before them is the wind-up, after them the follow-through
+const STRIKES := {"bite": Vector2i(2, 3), "pounce": Vector2i(3, 6)}
+const REST := {"bite": 0.9, "pounce": 1.4}
+const MUZZLE := 26.0       # px from the feet to the nose: nobody stands closer to its front than this
+const BITE_FROM := 46.0
+const POUNCE_FROM := 60.0
+const POUNCE_TO := 160.0
+const HEADROOM := 14.0     # coming down this close above the player, it already makes way
+const SLIDE := 8.0         # px a tick, off the player's head
 
 var state: State = State.PROWL
 var attack_name: String = ""
@@ -32,12 +41,14 @@ func start_attack(kind: String, distance: float) -> void:
 	state = State.ATTACK
 	attack_name = kind
 	_clock = 0.0
+	push_speed = 12.0 if kind == "pounce" else 0.0
 	_has_hit = false
 	_from = global_position
 	_along = _from.x
 	var dx: Array = _motion()["dx"]
-	var full: float = dx[-1]
-	_reach = full * clampf(distance / full, 0.45, 1.15)
+	_reach = dx[-1]
+	if kind == "pounce":  # comes down with its jaws on the player, not its feet
+		_reach = clampf(distance - MUZZLE, 30.0, _reach)
 	sprite.stop()
 	sprite.speed_scale = 1.0
 	sprite.animation = kind
@@ -78,9 +89,9 @@ func _prowl() -> void:
 	if absf(to.y) > 40.0 or dist > 220.0:
 		return
 	face(int(signf(to.x)))
-	if _cooldown <= 0.0 and is_on_floor() and dist < 42.0:
-		start_attack("hop", dist)
-	elif _cooldown <= 0.0 and is_on_floor() and dist > 60.0 and dist < 160.0:
+	if _cooldown <= 0.0 and is_on_floor() and dist < BITE_FROM:
+		start_attack("bite", dist)
+	elif _cooldown <= 0.0 and is_on_floor() and dist > POUNCE_FROM and dist < POUNCE_TO:
 		start_attack("pounce", dist)
 	elif dist > 36.0:
 		velocity.x = SPEED * facing
@@ -90,7 +101,7 @@ func _follow_arc(delta: float) -> void:
 	_clock += delta * 1000.0
 	var motion: Dictionary = _motion()
 	var ms: Array = motion["ms"]
-	var air: Vector2i = AIRBORNE[attack_name]
+	var air: Vector2i = MOVES[attack_name]
 	var frame: int = 0
 	var left: float = _clock
 	while frame < ms.size() and left >= float(ms[frame]):
@@ -113,29 +124,73 @@ func _follow_arc(delta: float) -> void:
 	velocity = Vector2.ZERO
 	# x moves by steps, so ground lost against the player's body is not made up by jumping through them
 	# one axis at a time: a single slanted move would lose its x on touching the floor
-	move_and_collide(Vector2(goal.x - _along, 0))
-	move_and_collide(Vector2(0, goal.y - global_position.y))
+	var falling: bool = goal.y > global_position.y + 0.01
+	move_and_collide(Vector2(_free_step(goal.x - _along, falling), 0))
+	if not falling or not _slides_off():
+		move_and_collide(Vector2(0, goal.y - global_position.y))
 	_along = goal.x
 	sprite.frame = frame
-	if not _has_hit and frame >= air.x and frame <= air.y and is_instance_valid(target):
+	var strike: Vector2i = STRIKES[attack_name]
+	if not _has_hit and frame >= strike.x and frame <= strike.y and is_instance_valid(target):
 		if attack_box().intersects(target.hurtbox()):
 			_has_hit = target.take_hit(1, global_position.x)
 
 
+## As much of a step forward as leaves the player in front of its nose. In the air it may pass over them.
+func _free_step(step: float, falling: bool) -> float:
+	if not is_instance_valid(target) or target.dead:
+		return step
+	var body: Rect2 = pushbox()
+	var other: Rect2 = target.hurtbox()
+	if falling:
+		body.size.y += HEADROOM
+	if body.position.y >= other.end.y or other.position.y >= body.end.y:
+		return step
+	var gap: float = other.position.x - body.end.x if facing > 0 else body.position.x - other.end.x
+	if gap < -body.size.x / 2.0:  # already past them
+		return step
+	return clampf(gap, 0.0, absf(step)) * signf(step)
+
+
+## Coming down on the player's head: slips off to the nearer side. True while it still rests on them.
+func _slides_off() -> bool:
+	if not is_instance_valid(target) or target.dead:
+		return false
+	var body: Rect2 = pushbox()
+	var other: Rect2 = target.hurtbox()
+	var above: float = other.position.y - body.end.y
+	if above < 0.0 or above > HEADROOM or body.position.x >= other.end.x or other.position.x >= body.end.x:
+		return false
+	var left: float = body.end.x - other.position.x
+	var right: float = other.end.x - body.position.x
+	var from: float = global_position.x
+	move_and_collide(Vector2(-minf(left, SLIDE) if left < right else minf(right, SLIDE), 0))
+	return absf(global_position.x - from) > 0.5 and above < 6.0 and minf(left, right) > SLIDE
+
+
+## A bite reaches as far as the jaws do in the lunge. In a pounce the claws come first, then the body.
 func attack_box() -> Rect2:
-	return hurtbox().grow(2.0)
+	if attack_name == "bite":
+		return HB.box(global_position, facing, 6, -22, 34, 22)
+	return HB.box(global_position, facing, -8, -20, 42, 24)
 
 
-## The whole leap is one long hit, so it can be parried at any point in the air.
+## Its head sticks out well past its feet, so the player is kept off that too.
+func pushbox() -> Rect2:
+	var body: Rect2 = hurtbox()
+	return body.grow_side(SIDE_RIGHT if facing > 0 else SIDE_LEFT, MUZZLE - body_size.x / 2.0)
+
+
+## The whole leap is one long hit, so it can be parried at any point in the air; a bite, as the jaws close.
 func strike_in() -> float:
 	if state != State.ATTACK or _has_hit:
 		return INF
-	var air: Vector2i = AIRBORNE[attack_name]
-	if sprite.frame > air.y:
+	var strike: Vector2i = STRIKES[attack_name]
+	if sprite.frame > strike.y:
 		return INF
 	var left: float = -_clock
 	var ms: Array = _motion()["ms"]
-	for i: int in air.x:
+	for i: int in strike.x:
 		left += float(ms[i])
 	return maxf(0.0, left / 1000.0)
 
@@ -147,7 +202,8 @@ func parried(from_x: float, stun: float = PARRY_STUN) -> void:
 
 func _end_attack() -> void:
 	state = State.PROWL
-	_cooldown = 1.4
+	push_speed = 0.0
+	_cooldown = REST.get(attack_name, 1.0)
 	sprite.play(&"idle")
 
 

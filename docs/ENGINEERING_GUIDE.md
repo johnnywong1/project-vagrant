@@ -38,7 +38,7 @@
 - **Enemy**: a script extending `Enemy`, a sheet in `art/sprites.json`, a letter in `world.gd` `KINDS`,
   its class in `spawn()`, and a check in `play_tests.gd`.
 - **Art**: change the generator in `.claude/skills/grim-pixel-style/scripts/`, then run
-  `python tools/export_art.py`. The warrior's move animations are in `tools/moves.py`.
+  `python tools/export_art.py`. The warrior's move animations are in `tools/moves.py`, the wolf in `tools/wolf_art.py`.
 
 ## The three places
 

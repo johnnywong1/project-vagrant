@@ -31,6 +31,7 @@ var sight: float = 120.0
 var view_angle: float = 32.0        # degrees to each side of straight ahead: the sight cone
 var alert_view_angle: float = 60.0  # wider once it is after the player
 var mark_height: float = 35.0   # px from the feet to the top of the ? or !
+var push_speed: float = 0.0     # px a tick it may be moved off the player, if faster than usual
 var asleep: bool = false
 var awake_for := Vector2.ZERO   # shortest and longest wait before it dozes off; zero: never sleeps
 var asleep_for := Vector2(8.0, 16.0)
@@ -80,6 +81,11 @@ func is_stunned() -> bool:
 ## Seconds until its attack can hit, zero or less while it can, INF when it is not attacking.
 func strike_in() -> float:
 	return INF
+
+
+## The space the player is kept out of; larger than the body for a kind whose head sticks out.
+func pushbox() -> Rect2:
+	return hurtbox()
 
 
 ## Where its attack hits.

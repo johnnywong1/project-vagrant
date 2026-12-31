@@ -19,8 +19,8 @@ FRAME = {"goblin": (56, 40), "hobgoblin": (100, 76), "slime": (64, 40), "wolf": 
          "mecha_wolf": (88, 56), "turtle": (76, 44), "bat": (64, 48), "flying_eye": (80, 48), "deep_one": (100, 76),
          "grave_warden": (112, 92)}
 TIMING = {"idle": [200] * 4, "walk": [120] * 4, "attack": [240, 60, 140, 180]}
-WOLF_ROWS = [("idle", [260, 220, 260, 220]), ("run", [90] * 4), ("hop", [260, 90, 130, 220]),
-             ("pounce", [260, 320, 70, 90, 130, 80, 150, 320])]
+WOLF_ROWS = [("idle", [260, 220, 260, 220]), ("run", [90] * 4), ("bite", [120, 240, 60, 90, 150, 200]),
+             ("pounce", [140, 200, 240, 70, 90, 130, 80, 150, 170, 180])]
 
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
@@ -28,6 +28,8 @@ def main() -> int:
         for script in ("rig.py", "enemies.py"):
             subprocess.run([sys.executable, str(GEN / script)], check=True, env=env, cwd=GEN)
         shutil.rmtree(GEN / "__pycache__", ignore_errors=True)
+        import wolf_art
+        wolf_art.export(tmp + os.sep)  # over the older wolf that enemies.py drew
         manifest = {}
         for name in HEROES + ENEMIES:
             folder = "characters" if name in HEROES else "enemies"

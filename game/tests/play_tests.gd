@@ -613,7 +613,7 @@ func _blocking(world: Node, player: Player) -> void:
 	await _frames(20)
 	leaper.face(-1)
 	leaper.start_attack("pounce", 110.0)
-	while leaper.position.x - player.position.x > 26.0 and leaper.state == Wolf.State.ATTACK:
+	while leaper.position.x - player.position.x > 42.0 and leaper.state == Wolf.State.ATTACK:
 		await get_tree().physics_frame
 	var met: float = leaper.position.x
 	player.want_block = true
@@ -709,7 +709,7 @@ func _bodies(world: Node, player: Player) -> void:
 		var enemy: Enemy = world.call("spawn", kind, Vector2(390, 192))
 		enemy.ai_on = false
 		await _frames(10)
-		var apart: float = (player.body_size.x + enemy.body_size.x) / 2.0 - 0.5
+		var apart: float = (player.body_size.x + enemy.body_size.x) / 2.0 - 0.5  # a wolf's muzzle adds to it
 		var stood: float = enemy.position.x
 		var least: float = 999.0
 		player.want_dir = 1.0
@@ -730,20 +730,79 @@ func _bodies(world: Node, player: Player) -> void:
 		enemy.queue_free()
 		await _frames(3)
 
-	# a pounce from close up ends against the player, not inside or behind them
-	_place(player, Vector2(330, 192))
+	await _wolf_attacks(world, player)
+
+
+## Neither attack ends inside the player, whatever they do, and each one has a wind-up and a follow-through that can't hurt.
+func _wolf_attacks(world: Node, player: Player) -> void:
+	for kind: String in ["bite", "pounce"]:
+		_place(player, Vector2(300, 192))
+		player.face(1)
+		player.hp = player.max_hp
+		var distance: float = 40.0 if kind == "bite" else 100.0
+		var wolf: Wolf = world.call("spawn", "wolf", Vector2(300 + distance, 192))
+		wolf.ai_on = false
+		await _frames(30)
+		wolf.face(-1)
+		wolf.start_attack(kind, distance)
+		var hit_at: int = -1
+		var last: int = 0
+		for i: int in 100:
+			await get_tree().physics_frame
+			if wolf.state != Wolf.State.ATTACK:
+				break
+			last = i
+			if hit_at < 0 and player.hp < player.max_hp:
+				hit_at = i
+		check(hit_at > 18 and last - hit_at > 18, "a %s winds up for %d ticks and recovers for %d" % [kind, hit_at, last - hit_at])
+		check(player.hp == player.max_hp - 1, "a %s does one damage" % kind)
+		wolf.queue_free()
+		await _frames(40)
+
+	_place(player, Vector2(300, 192))
 	player.hp = player.max_hp
-	var wolf: Wolf = world.call("spawn", "wolf", Vector2(362, 192))
-	wolf.ai_on = false
-	await _frames(10)
-	wolf.face(-1)
-	wolf.start_attack("hop", 32.0)
-	var inside: int = 0
-	for i: int in 60:
-		await get_tree().physics_frame
-		inside += int(wolf.hurtbox().intersects(player.hurtbox()))
-	check(inside == 0 and wolf.position.x > player.position.x and player.hp < player.max_hp, "a hop hits and stops at the body, %d frames inside" % inside)
-	wolf.queue_free()
+	var short: Wolf = world.call("spawn", "wolf", Vector2(360, 192))
+	short.ai_on = false
+	await _frames(30)
+	short.face(-1)
+	short.start_attack("bite", 40.0)
+	await _frames(60)
+	check(player.hp == player.max_hp, "a bite misses a player out of reach")
+	short.queue_free()
+
+	for what: String in ["stands", "walks in", "walks away", "jumps in", "is untouchable"]:
+		var deepest: float = 0.0
+		var longest: int = 0
+		for distance: float in [40.0, 62.0, 85.0, 110.0, 135.0, 158.0]:
+			_place(player, Vector2(300, 192))
+			player.face(1)
+			player.hp = player.max_hp
+			var wolf: Wolf = world.call("spawn", "wolf", Vector2(300 + distance, 192))
+			wolf.ai_on = false
+			await _frames(30)
+			wolf.face(-1)
+			wolf.start_attack("bite" if distance < Wolf.BITE_FROM else "pounce", distance)
+			var inside: int = 0
+			for i: int in 90:
+				if what == "is untouchable":
+					player.set("_hurt_left", 0.2)
+				elif i == 20 and what != "stands":
+					player.want_dir = -1.0 if what == "walks away" else 1.0
+				if i == 36 and what == "jumps in":
+					player.want_jump = true
+				await get_tree().physics_frame
+				var over: Rect2 = wolf.pushbox().intersection(player.hurtbox())
+				if minf(over.size.x, over.size.y) > 1.0:
+					inside += 1
+					longest = maxi(longest, inside)
+					deepest = maxf(deepest, over.size.x)
+				else:
+					inside = 0
+			player.want_dir = 0.0
+			wolf.queue_free()
+			await _frames(3)
+		check(longest <= 3, "a wolf's attack stays out of a player who %s: %d ticks inside, %.0f px deep" % [what, longest, deepest])
+	player.set("_hurt_left", 0.0)
 	player.hp = player.max_hp
 	await _frames(30)
 

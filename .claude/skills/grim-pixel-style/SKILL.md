@@ -56,13 +56,14 @@ Wolf, hobgoblin, grave warden. This is the bar for detail on anything big.
 - Keep animal heads simple and small. Detail goes into silhouette and movement, not the face.
 - Original designs: use references for mood and anatomy, never copy a known character.
 
-## Wolf and other beasts: keep them SIMPLE (`scripts/wolf.py`)
+## Wolf and other beasts: keep them SIMPLE (`tools/wolf_art.py`)
 - One shaggy mass, small low head with almost no face (one eye pixel, nose, a fang or two),
   short thick legs, big J-shaped tail. Brown and grey colorways.
 - It must sit beside the heroes: warm earthy colors, varied neighbouring pixels, stubby proportions.
   Always preview a new creature next to the warrior on the same ground line.
 - Design lessons came from Duelyst's CC0 Spirit Wolf (github.com/open-duelyst/duelyst). Draw originals.
-- Attacks: short `hop` and long arcing `pounce`. Movement per frame is in `wolf_motion.json`.
+- Attacks: a lunging `bite` and a long arcing `pounce`, both drawn by `tools/wolf_art.py`, which replaces the older
+  `scripts/wolf.py`. Movement per frame ends up under `motion` in `art/sprites.json`.
 - `mecha_wolf` (the older detailed violet wolf) is reserved for a mechanical variant.
 - If a head looks mechanical or mask-like, remove detail from it.
 

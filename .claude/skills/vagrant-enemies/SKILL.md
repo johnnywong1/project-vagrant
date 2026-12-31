@@ -35,7 +35,7 @@ the ? and ! marks. Copy the closest one:
 - To be parried, it must override `strike_in()` (seconds until it can hit, INF when not attacking), `attack_box()`
   and `parried(from_x, stun)` (leave the attack, then `super`); a perfect block calls it too, with a shorter stun. Use `attack_box()` for its own hit too.
 - If it has an attack state, override `take_hit` to leave it when hit, as the wolf does.
-- Animation names differ: wolf and wolf_grey have `run`, `hop` and `pounce`; the rest have `walk` and `attack`.
+- Animation names differ: wolf and wolf_grey have `run`, `bite` and `pounce`; the rest have `walk` and `attack`.
 - Flyers must cancel the gravity that `tick` adds.
 
 ## Fairness

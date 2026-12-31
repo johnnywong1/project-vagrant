@@ -45,8 +45,9 @@ Early prototype: one test hall.
   0.4 of the usual distance. Woken by noise, it takes 0.8 s before it looks. A hit wakes it at once,
   and counts as a sneak attack. Wolves don't sleep.
 - **Sound**: music, cave ambience and effects. M, or the button top right, mutes.
-- **Wolves** (3 health) run you down, hop when very close and pounce in a long arc from farther
-  off. Move out from under the arc, or hit them on landing.
+- **Wolves** (3 health) run you down, bite when close and pounce in a long arc from farther off. Both wind up
+  first (0.36 s for a bite, 0.58 s for a pounce) and leave the wolf open afterwards (0.35 s and 0.5 s).
+  Back away from a bite; move out from under a pounce or dash beneath it. It lands in front of you, never on you.
 - Falling to zero hearts restarts the hall.
 
 ## How far noise carries
