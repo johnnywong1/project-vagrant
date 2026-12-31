@@ -10,6 +10,7 @@ left click, restart with R. A gamepad works too.
 - How the code is laid out: `docs/ENGINEERING_GUIDE.md`
 - Art style and its status: `docs/ART_STYLE.md`
 - Tests: `docs/TESTING.md` (`python tools/run_tests.py --godot /path/to/godot`)
+- Play in the browser, without Steam or the editor: double-click `Play in browser.bat` (Windows, needs Python)
 
 ## Where things are
 
@@ -22,6 +23,6 @@ left click, restart with R. A gamepad works too.
 | `game/ui/` | The HUD |
 | `game/tests/` | Unit and play tests |
 | `art/` | Sprite sheets, tiles and `sprites.json` |
-| `tools/` | `run_tests.py` and `export_art.py` |
+| `tools/` | `run_tests.py`, `export_art.py` and `play_in_browser.py` |
 | `addons/godot_mcp/` | The Godot MCP editor plugin (MIT, see its LICENSE) |
 | `.claude/skills/` | Notes and scripts Claude reads when working on this project |

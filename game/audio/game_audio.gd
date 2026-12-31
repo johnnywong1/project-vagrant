@@ -7,7 +7,7 @@ const KEY := KEY_M
 const MUSIC := {"cellar_loop": -18.0, "cavern_ambient": -22.0}  # file: volume in dB
 const VOLUME := {  # dB, evening out how loud the files were recorded
 	"step": -12.0, "jump": -9.0, "grab": 4.0, "dash": 0.0, "land": -7.0, "swing": -8.0, "hit": -3.0,
-	"block": -9.0, "perfect_block": -7.0, "parry": -5.0, "break": 0.0, "slam": -1.0, "player_hurt": 0.0,
+	"block": -9.0, "perfect_block": -7.0, "parry": -5.0, "break": 0.0, "slam": -1.0, "player_hurt": -3.0,
 	"player_die": -4.0, "goblin_alert": 0.0, "goblin_curious": -7.0, "goblin_hurt": -6.0, "enemy_die": -6.0,
 	"wolf_alert": -3.0, "wolf_curious": -2.0, "wolf_hurt": -7.0, "snore": 8.0,
 }
