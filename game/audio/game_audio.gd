@@ -1,4 +1,4 @@
-## Music and sound effects. It only listens: the player's `noise` signal and the state of the player
+## Music and sound effects. It only listens: the player's `sounded` signal and the state of the player
 ## and enemies, so the move code knows nothing about sound. M mutes. Files and licenses: audio/CREDITS.md.
 class_name GameAudio
 extends Node
@@ -6,11 +6,13 @@ extends Node
 const KEY := KEY_M
 const MUSIC := {"cellar_loop": -18.0, "cavern_ambient": -22.0}  # file: volume in dB
 const VOLUME := {  # dB, evening out how loud the files were recorded
-	"step": -12.0, "jump": -9.0, "grab": 4.0, "dash": 0.0, "land": -7.0, "swing": -8.0, "hit": -3.0,
+	"step": -12.0, "walk": -17.0, "jump": -9.0, "grab": 0.0, "dash": 0.0, "land": -11.0, "swing": -8.0, "hit": -3.0,
+	"charged": -18.0, "heavy_hit": -2.0,
 	"block": -9.0, "perfect_block": -7.0, "parry": -5.0, "break": 0.0, "slam": -1.0, "player_hurt": -3.0,
 	"player_die": -4.0, "goblin_alert": 0.0, "goblin_curious": -7.0, "goblin_hurt": -6.0, "enemy_die": -6.0,
 	"wolf_alert": -3.0, "wolf_curious": -2.0, "wolf_hurt": -7.0, "snore": 8.0,
 }
+const FILES := {"walk": "step"}  # sounds that share another one's files
 const VARIANTS := {"step": 4, "swing": 2, "hit": 2}
 
 static var muted: bool = false
@@ -20,12 +22,13 @@ var player: Player
 var _silent: bool = DisplayServer.get_name() == "headless"  # tests: nothing to hear it with
 var played: Array[String] = []  # the latest sounds, for the tests
 var _hp: int = 0
+var _charged: bool = false
 var _seen: Dictionary = {}  # enemy id: what it was doing last frame
 
 
 func _ready() -> void:
 	_hp = player.hp
-	player.noise.connect(_on_noise)
+	player.sounded.connect(play)
 	_start_music.call_deferred()
 
 
@@ -56,8 +59,10 @@ func _start_music() -> void:
 
 ## Plays a sound once: flat for the player's own, from a place in the world for everyone else's.
 func play(sound: String, at: Vector2 = Vector2.INF) -> void:
-	var count: int = VARIANTS.get(sound, 0)
-	var file: String = sound if count == 0 else "%s_%d" % [sound, randi_range(1, count)]
+	var file: String = FILES.get(sound, sound)
+	var count: int = VARIANTS.get(file, 0)
+	if count > 0:
+		file += "_%d" % randi_range(1, count)
 	var stream: AudioStream = load("res://audio/sfx/%s.ogg" % file)
 	played.append(sound)
 	if played.size() > 16:
@@ -84,37 +89,13 @@ func play(sound: String, at: Vector2 = Vector2.INF) -> void:
 	voice.call(&"play")
 
 
-## Each action has its own noise distance, which is how they are told apart here.
-func _on_noise(_at: Vector2, radius: float) -> void:
-	match radius:
-		Player.CLIMB_NOISE:
-			play("grab")
-		Player.JUMP_NOISE:
-			play("jump")
-		Player.SWING_NOISE:
-			play("swing")
-		Player.RUN_NOISE:
-			play("step")
-		Player.LAND_NOISE:
-			play("land")
-		Player.HIT_NOISE:
-			play("hit")
-		Player.BLOCK_NOISE:
-			play("block")
-		Player.PARRY_NOISE:
-			play("parry")
-		Player.BREAK_NOISE:
-			play("break")
-		Player.SLAM_NOISE:
-			play("slam")
-		_:  # a dash and a perfect block carry equally far
-			play("dash" if player.state == Player.State.DASH else "perfect_block")
-
-
 func _physics_process(delta: float) -> void:
 	if player.hp < _hp:
 		play("player_die" if player.dead else "player_hurt")
 	_hp = player.hp
+	if player.is_fully_charged() and not _charged:
+		play("charged")  # enemies don't hear it
+	_charged = player.is_fully_charged()
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		_listen(node as Enemy, delta)
 

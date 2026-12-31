@@ -40,7 +40,7 @@ There are no Area2D hitboxes. The level is on collision layer 1, actors on layer
 
 - `world.gd spawn()` makes a Goblin for every kind that isn't "wolf". Adding a letter to `KINDS`
   is not enough: add the new class to `spawn()` too.
-- Death, falling out and R all call `reload_current_scene()`. Anything stored in the world is lost;
+- Death, falling out, R and doors all call `reload_current_scene()`. Doors carry health over in `Game.carried_hp`. Anything stored in the world is lost;
   only the `Game` autoload survives, and nothing is written to disk.
 - `Level` throws its grid away after building. Code that asks "is there a wall or ledge here?"
   needs a physics query, or `Level` has to keep the rows.

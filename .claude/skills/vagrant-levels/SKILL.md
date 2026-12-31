@@ -31,15 +31,19 @@ high, from no more than 2 tiles above the floor. A pit deeper than 5 tiles needs
 ## Traps
 
 - Keep the middle of `test_hall` open: a wall there blocked the wolf's pounce.
-- Only `Game.level_path` is loaded. There are no exits or links between levels yet.
+- Only `Game.level_path` is loaded. The game starts in `Game.START` (village); tests always use `test_hall`.
+  `doors` link levels both ways (keys at the top of `level.gd`): each needs a partner in the other level that leads back.
+  Without one the player starts at `P`. Going in and out is `Doors`.
 - An unknown character is taken as a spawn letter and ignored without an error. Proofread the grid.
 - Each tile is its own Sprite2D. Fine for a hall; for a large world, move to TileMapLayer first.
 - Decoration goes in the optional `props` list: `{"art": "torch", "at": [x, y]}`, pixels of the top left
-  corner. Art is `art/zone/prop_<art>.png`; a torch also gives light.
+  corner. Art is `art/village/<art>.png` or `art/zone/prop_<art>.png`; a torch or lantern also gives light.
+  `"foot": [x, y]` places the bottom left corner instead. All keys (`scene`, `front`, `crows`, `smoke`, `lights`) are at the top of `level.gd`.
+- At most 16 lights reach one picture. Look and light: `docs/VISUAL_TECHNIQUES.md`.
 - New tile: a `<name>_64.png` and `edges_<name>.png` in `art/zone/` via `zone.py`, then a letter in `TILES` and in both legends
   (`level.gd` and `docs/ENGINEERING_GUIDE.md`).
 
 ## Check
 
 Run vagrant-testing, then look at the level in the running game. To try another level, change
-`level_path` in `game/game.gd` and change it back afterwards.
+`START` in `game/game.gd` and change it back afterwards.

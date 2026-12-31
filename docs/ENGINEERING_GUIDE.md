@@ -14,8 +14,10 @@
 | `game/ui/senses_view.gd` | V / F3 view of noises and enemy sight, drawn from the real rules |
 | `game/ui/` | HUD, stamina bar, the ? and ! marks, the spark when a hit is stopped |
 | `game/world/goblin.gd`, `wolf.gd` | Enemy behaviour |
-| `game/world/level.gd` | Builds tiles, collision and spawns from a level file |
-| `game/world/world.gd` | The game screen: level, spawns, camera, HUD, restart |
+| `game/world/level.gd` | Builds tiles, props, lamps, collision, spawns and doors from a level file |
+| `game/scenery/` | Parallax, foreground, weather, lamps, shadows, normal maps, crows, shaders. Why: `docs/VISUAL_TECHNIQUES.md` |
+| `game/world/world.gd` | The game screen: level, spawns, camera, HUD, restart, changing level |
+| `game/world/doors.gd` | Going from level to level: walking into a door, stepping out of its partner, the E hint |
 | `game/combat/hitboxes.gd` (`HB`) | Rectangles measured from the feet, mirrored by facing |
 | `game/data/levels/*.json` | Levels as text grids |
 | `game/tests/` | `unit_tests.gd`, `play_tests.gd`, and `measure_movement.tscn` (prints jump and speed numbers) |
@@ -34,11 +36,12 @@
 ## How to add things
 
 - **Level**: copy `game/data/levels/test_hall.json`. Legend: `#` cobble, `D` dwarf block, `G` grass,
-  `d` dirt, `W` planks, `.` air, `P` player, `g` goblin, `w` wolf.
+  `d` dirt, `W` planks, `S` street, `X` crate, `|` unseen wall, `.` air, `P` player, `g` goblin, `w` wolf.
 - **Enemy**: a script extending `Enemy`, a sheet in `art/sprites.json`, a letter in `world.gd` `KINDS`,
   its class in `spawn()`, and a check in `play_tests.gd`.
 - **Art**: change the generator in `.claude/skills/grim-pixel-style/scripts/`, then run
-  `python tools/export_art.py`. The warrior's move animations are in `tools/moves.py`, the wolf in `tools/wolf_art.py`.
+  `python tools/export_art.py`. The warrior's move animations are in `tools/moves.py`, the wolf in `tools/wolf_art.py`,
+  the village in `tools/village_art.py`. After changing any picture, `python tools/normal_maps.py` (the export runs it too).
 
 ## The three places
 

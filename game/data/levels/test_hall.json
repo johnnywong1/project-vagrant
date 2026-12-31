@@ -12,10 +12,12 @@
   "#.......WWWWWWW......................#.........#",
   "#.............W...............DDDD...#.........#",
   "#..............................................#",
-  "#..P.............g..........w.............w....#",
+  "#.P..............g..........w.............w....#",
   "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
   "dddddddddddddddddddddddddddddddddddddddddddddddd"
  ],
+ "scene": "castle",
+ "doors": [{"at": [40, 192], "to": "village", "out": 1, "hint": "Leave"}],
  "props": [
   {"art": "pillar", "at": [60, 40]},
   {"art": "pillar", "at": [60, 86]},
@@ -32,9 +34,6 @@
   {"art": "pillar", "at": [650, 40]},
   {"art": "pillar", "at": [650, 86]},
   {"art": "pillar", "at": [650, 140]},
-  {"art": "window", "at": [118, 64]},
-  {"art": "window", "at": [390, 64]},
-  {"art": "window", "at": [560, 64]},
   {"art": "chain", "at": [190, 0]},
   {"art": "chain", "at": [190, 15]},
   {"art": "chain", "at": [190, 30]},
@@ -43,11 +42,20 @@
   {"art": "chain", "at": [600, -7]},
   {"art": "chain", "at": [600, 8]},
   {"art": "chain", "at": [600, 23]},
-  {"art": "torch", "at": [90, 140]},
-  {"art": "torch", "at": [322, 140]},
-  {"art": "torch", "at": [470, 140]},
-  {"art": "torch", "at": [620, 140]},
   {"art": "skull", "at": [204, 185]},
-  {"art": "bones", "at": [120, 188]}
+  {"art": "bones", "at": [120, 188]},
+  {"art": "castle_door", "foot": [17, 193]},
+  {"art": "torch", "at": [64, 146]},
+  {"art": "torch", "at": [350, 146]},
+  {"art": "torch", "at": [504, 98]},
+  {"art": "torch", "at": [654, 146]}
+ ],
+ "front": [
+  {"art": "fg_pillar", "at": [280, 0], "hang": true},
+  {"art": "fg_pillar", "at": [652, 0], "hang": true},
+  {"art": "chain", "at": [164, -4], "hang": true, "tone": 0.35},
+  {"art": "chain", "at": [502, -4], "hang": true, "tone": 0.35},
+  {"art": "chain", "at": [514, -4], "hang": true, "tone": 0.35},
+  {"art": "chain", "at": [814, -4], "hang": true, "tone": 0.35}
  ]
 }

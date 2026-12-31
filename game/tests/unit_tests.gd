@@ -63,7 +63,7 @@ func _levels() -> void:
 
 
 func _zone_art() -> void:
-	for tile: String in ["castle_cobble", "dwarf_block", "dirt", "wood_planks"]:
+	for tile: String in ["castle_cobble", "dwarf_block", "dirt", "wood_planks", "street"]:
 		var fill: Texture2D = load("res://art/zone/%s_64.png" % tile)
 		var edges: Texture2D = load("res://art/zone/edges_%s.png" % tile)
 		check(fill != null and fill.get_size() == Vector2(64, 64), "%s: 64x64 material" % tile)
@@ -72,7 +72,7 @@ func _zone_art() -> void:
 		if file.ends_with(".json"):
 			var props: Array = _json("res://game/data/levels/" + file).get("props", [])
 			for prop: Dictionary in props:
-				check(ResourceLoader.exists("res://art/zone/prop_%s.png" % prop["art"]), "%s: prop %s exists" % [file, prop["art"]])
+				check(ResourceLoader.exists(LitArt.prop_path(prop["art"])), "%s: prop %s exists" % [file, prop["art"]])
 
 
 func _hitboxes() -> void:

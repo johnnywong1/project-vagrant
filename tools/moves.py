@@ -226,6 +226,43 @@ add('slam_land',[fr(bob=6,lean=4,hand=(39,21),ang=88,near=(33,0),far=(14,0),sh=(
     fx={0:lambda im:(spark(im,39,33,5),bits(im,[(x,35,'d') for x in (25,27,29,45,47,50,53)]+[(46,32,'d'),(28,32,'d'),(51,30,'d'),(23,33,'d')])),
         1:lambda im:bits(im,[(x,34,'d') for x in (22,25,48,52,55)]+[(20,32,'d'),(54,31,'d')])},note='Impact: dust both ways.')
 
+# ---------- charged attack: the blade held back, white hot once it is full ----------
+WHITE={}   # name -> per frame, the blade pixels that show
+def hot(name,poses,ms,loop,note,white=True):
+    """A move whose blade glows. Its "_glow" twin holds only the blade, for the game to draw unlit on top."""
+    frames=[fr(**k) for k in poses]; WHITE[name]=[]
+    for f,k in zip(frames,poses):
+        turned=fr(**{**k,'ang':k['ang']+180,'smear':None}); (hx,hy),a=k['hand'],math.radians(k['ang']); c,s=math.cos(a),math.sin(a)
+        at=lambda n:(round(hx+c*n),round(hy+s*n))
+        near={(x+i,y+j) for x,y in line(at(3),at(13),'H',2) for i in (0,1) for j in (0,1)}|{at(13)}
+        if k.get('smear'): near|={(x,y) for x in range(W) for y in range(36) if f.getpixel((x,y))!=fr(**{**k,'smear':None}).getpixel((x,y))}
+        WHITE[name].append({q for q in near if 0<=q[0]<W and 0<=q[1]<H and f.getpixel(q)!=turned.getpixel(q) and f.getpixel(q)[3]==255})
+    add(name,frames,ms,loop,{i:(lambda im,i=i:whiten(im,WHITE[name][i])) for i in range(len(frames))} if white else None,note)
+def whiten(im,blade):
+    for q in blade: im.putpixel(q,(255,255,255,255))
+def glow(blade):
+    im=Image.new('RGBA',(W,H))
+    for x,y in blade:
+        for i,j in ((1,0),(-1,0),(0,1),(0,-1)):
+            if 0<=x+i<W and 0<=y+j<H: im.putpixel((x+i,y+j),(206,226,255,130))
+    whiten(im,blade); return im
+wind=lambda **k: {**dict(bob=2,lean=-3,near=(29,0),far=(17,0),hand=(13,23),ang=-122,cape=((17,33),(14,35)),plume=(1,1)),**k}
+HOLD=[wind(),wind(bob=3,hand=(13,24),ang=-120)]
+STEP=[wind(near=(29,0),far=(18,0)),wind(bob=1,near=(25,0),far=(21,2),hand=(13,22)),wind(near=(20,0),far=(27,0)),wind(bob=1,near=(22,2),far=(24,0),hand=(13,22))]
+hot('charge',HOLD,[160,160],True,'Attack held: blade drawn back over the shoulder. The game tints its glow.',False)
+hot('charge_walk',STEP,[170]*4,True,'Creeping forward with the blade held back.',False)
+hot('charge_full',HOLD,[90,90],True,'Fully charged: white blade, shaking with the strain.')
+hot('charge_full_walk',STEP,[170]*4,True,'Fully charged, on the move.')
+hot('charge_swing',[wind(lean=-1,ang=-105),
+    dict(bob=-1,lean=5,near=(34,0),far=(16,0),hand=(37,24),ang=-8,cape=((12,27),(4,25)),sh=(-6,2),smear=(-150,-8),plume=(-2,-1)),
+    dict(bob=4,lean=6,near=(35,0),far=(15,0),hand=(37,30),ang=28,cape=((14,29),(5,25)),sh=(-8,-3),smear=(-80,28),plume=(-2,0)),
+    dict(bob=2,lean=3,near=(30,0),far=(19,0),hand=(34,31),ang=-6,cape=((15,32),(10,34)),sh=(-4,0))],[40,70,160,260],False,'The charged blow.')
+
+def run(**k): return fr(**{**dict(lean=5,hand=(15,27),ang=-165,sh=(-3,0),plume=(-2,-1)),**k})
+add('sprint',[run(bob=2,near=(36,0),far=(13,3),cape=((13,29),(4,26))),run(bob=1,near=(30,0),far=(18,6),cape=((13,28),(3,26)),hand=(16,28)),
+    run(bob=-1,near=(20,3),far=(30,5),cape=((13,26),(4,23)),hand=(17,26)),run(bob=2,near=(14,3),far=(36,0),cape=((13,29),(4,27))),
+    run(bob=1,near=(19,6),far=(30,0),cape=((13,28),(3,27)),hand=(16,28)),run(bob=-1,near=(30,5),far=(20,3),cape=((13,26),(4,24)),hand=(17,26))],[70]*6,True,note='Sprint held: flat out, cloak streaming.')
+
 def build():
     """[(name, finished frames, ms, loop)] in sheet order."""
     out=[]
@@ -240,4 +277,5 @@ def build():
             if c in fx: fx[c](f)
             done.append(f)
         out.append((name,done,ms,loop))
+        if name in WHITE: out.append((name+'_glow',[glow(b) for b in WHITE[name]],ms,loop))
     return out

@@ -1,4 +1,4 @@
-## Hearts in the top left, buttons for the senses view and sound in the top right, and a one-line
+## Hearts in the top left, buttons for the senses view and sound in the top right, and a short
 ## reminder of the controls.
 class_name Hud
 extends Node2D
@@ -45,5 +45,8 @@ func _draw() -> void:
 			for x: int in HEART[y].length():
 				if HEART[y][x] == "X":
 					draw_rect(Rect2(6 + i * 10 + x, 6 + y, 1, 1), color)
-	draw_string(ThemeDB.fallback_font, Vector2(6, 210), "A/D move  SHIFT sneak  SPC jump  L dash  W climb  S hang  J attack  S+J slam  K block  R restart",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.77, 0.72, 0.6, 0.8))
+	var lines: Array[String] = ["A/D move  SHIFT sprint  CTRL sneak  SPACE jump  L dash  W climb  S hang  R restart",
+			"J attack, hold to charge  S+J slam  K block"]
+	for i: int in lines.size():
+		draw_string(ThemeDB.fallback_font, Vector2(6, 202 + i * 9), lines[i],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.77, 0.72, 0.6, 0.8))

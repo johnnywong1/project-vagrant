@@ -20,7 +20,7 @@ check passed. Full logs are in `test_results/`.
 - Write messages that carry the number, for example "goblin has 2 health, expected 1".
 
 In play tests:
-- Drive the player with `want_dir`, `want_jump`, `want_attack`, `want_dash`, `want_block`, `want_sneak`,
+- Drive the player with `want_dir`, `want_jump`, `want_attack`, `want_charge` (attack still held), `want_dash`, `want_block`, `want_sneak`, `want_sprint`,
   `want_up` and `want_down`; `scripted = true` turns the real input off. Give any new action one too.
 - `want_jump`, `want_attack` and `want_dash` are presses; `want_dir` and the held ones stay set.
 - Spawn enemies with `world.call("spawn", kind, at)` and set `ai_on = false` to hold them still.

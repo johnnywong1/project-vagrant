@@ -71,6 +71,9 @@ def main() -> int:
         subprocess.run([sys.executable, str(GEN / "zone.py")], check=True, env=dict(os.environ, GRIM_OUT=str(zone) + os.sep), cwd=GEN)
         shutil.rmtree(GEN / "__pycache__", ignore_errors=True)
     (ROOT / "art" / "sprites.json").write_text(json.dumps(manifest, indent=1) + "\n")
+    import normal_maps, village_art
+    village_art.build(ROOT / "art" / "village")
+    normal_maps.build()
     print(f"{len(manifest)} sprite sheets written to art/")
     return 0
 

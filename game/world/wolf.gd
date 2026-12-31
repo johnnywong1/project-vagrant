@@ -39,7 +39,7 @@ func _init() -> void:
 	search_speed = 60.0
 	sight = 160.0
 	mark_height = 39.0
-	push_speed = 11.0  # a long body takes too long to clear at the usual speed
+	push_speed = 14.0  # a long body takes too long to clear at the usual speed
 
 
 func start_attack(kind: String, distance: float) -> void:

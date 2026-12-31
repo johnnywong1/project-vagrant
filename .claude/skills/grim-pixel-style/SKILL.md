@@ -73,6 +73,8 @@ Zone mockups have not been rebuilt. Do not use older zone images as references.
 ## Tiles
 `scripts/zone.py` writes `art/zone`: 64x64 seamless materials (cut 4x4 into 16 px tiles), 16 edge overlays x 4
 variants per material, backdrop and props. `scripts/tiles.py` is the old set, no longer exported.
+`tools/village_art.py` draws houses, village props, parallax layers (as colour numbers) and foreground shapes.
+After changing any picture run `python tools/normal_maps.py`, or lamps light the old shape.
 
 ## Run
 `pip install pillow`, then `python tools/export_art.py` from the project folder.

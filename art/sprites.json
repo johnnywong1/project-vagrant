@@ -253,6 +253,110 @@
      100
     ],
     "loop": false
+   },
+   "charge": {
+    "row": 25,
+    "ms": [
+     160,
+     160
+    ],
+    "loop": true
+   },
+   "charge_glow": {
+    "row": 26,
+    "ms": [
+     160,
+     160
+    ],
+    "loop": true
+   },
+   "charge_walk": {
+    "row": 27,
+    "ms": [
+     170,
+     170,
+     170,
+     170
+    ],
+    "loop": true
+   },
+   "charge_walk_glow": {
+    "row": 28,
+    "ms": [
+     170,
+     170,
+     170,
+     170
+    ],
+    "loop": true
+   },
+   "charge_full": {
+    "row": 29,
+    "ms": [
+     90,
+     90
+    ],
+    "loop": true
+   },
+   "charge_full_glow": {
+    "row": 30,
+    "ms": [
+     90,
+     90
+    ],
+    "loop": true
+   },
+   "charge_full_walk": {
+    "row": 31,
+    "ms": [
+     170,
+     170,
+     170,
+     170
+    ],
+    "loop": true
+   },
+   "charge_full_walk_glow": {
+    "row": 32,
+    "ms": [
+     170,
+     170,
+     170,
+     170
+    ],
+    "loop": true
+   },
+   "charge_swing": {
+    "row": 33,
+    "ms": [
+     40,
+     70,
+     160,
+     260
+    ],
+    "loop": false
+   },
+   "charge_swing_glow": {
+    "row": 34,
+    "ms": [
+     40,
+     70,
+     160,
+     260
+    ],
+    "loop": false
+   },
+   "sprint": {
+    "row": 35,
+    "ms": [
+     70,
+     70,
+     70,
+     70,
+     70,
+     70
+    ],
+    "loop": true
    }
   }
  },
