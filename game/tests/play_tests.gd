@@ -108,9 +108,24 @@ func _climbing(player: Player) -> void:
 	_place(player, Vector2(21, 192))
 	await _frames(5)
 	player.want_dir = -1.0
+	await _frames(10)
+	check(player.state == Player.State.MOVE, "walking into a wall does not grab it")
 	player.want_jump = true
-	await _frames(60)
-	check(player.is_on_floor(), "pushing against a wall without up does not stick")
+	await _frames(35)
+	check(player.state == Player.State.CLIMB, "jumping into a wall grabs it")
+	var held: float = player.position.y
+	await _frames(30)
+	check(player.state == Player.State.CLIMB and player.position.y == held, "pushing into the wall stays level")
+	player.want_down = true
+	await _frames(15)
+	check(player.state == Player.State.CLIMB and player.position.y > held + 6.0, "down climbs down, %.0f px" % (player.position.y - held))
+	player.want_down = false
+	player.want_dir = 0.0
+	await _frames(40)
+	check(player.is_on_floor(), "letting go of the direction drops off the wall")
+	player.want_dir = -1.0
+	await _frames(40)
+	player.stamina = 1.0
 	player.want_up = true
 	player.want_jump = true
 	var top: float = player.position.y
@@ -566,6 +581,50 @@ func _blocking(world: Node, player: Player) -> void:
 	player.take_hit(1, player.position.x + 10.0)
 	check(player.stamina < 0.7, "tapping block over and over is never perfect")
 
+	# a perfect block throws the attacker back as far as a parry, but it recovers sooner
+	var pushed: Array[float] = []
+	for perfect: bool in [true, false]:
+		var foe: Goblin = _attacker(world, player)
+		if perfect:
+			while foe.strike_in() > 0.05:
+				await get_tree().physics_frame
+			player.want_block = true
+		else:
+			await _answer(player, foe, 0)
+		for i: int in 30:
+			if foe.is_stunned():
+				break
+			await get_tree().physics_frame
+		check(foe.is_stunned() and player.hp == player.max_hp and player.stamina == 1.0, "a perfect block or parry stops a goblin, perfect %s" % perfect)
+		await _frames(15 if perfect else 1)
+		pushed.append(foe.position.x - player.position.x)
+		await _frames(8)
+		if perfect:
+			check(not foe.is_stunned() and foe.hp == 2, "after a perfect block it is soon back")
+		foe.queue_free()
+		player.want_block = false
+		await _frames(30)
+	check(pushed[0] > 25.0 and absf(pushed[0] - pushed[1]) < 3.0, "both push equally far, to %s px" % [pushed])
+
+	_place(player, Vector2(300, 192))
+	player.face(1)
+	var leaper: Wolf = world.call("spawn", "wolf", Vector2(410, 192))
+	leaper.ai_on = false
+	await _frames(20)
+	leaper.face(-1)
+	leaper.start_attack("pounce", 110.0)
+	while leaper.position.x - player.position.x > 26.0 and leaper.state == Wolf.State.ATTACK:
+		await get_tree().physics_frame
+	var met: float = leaper.position.x
+	player.want_block = true
+	for i: int in 25:
+		await get_tree().physics_frame
+		met = minf(met, leaper.position.x)
+	check(player.hp == player.max_hp and leaper.state == Wolf.State.PROWL and leaper.position.x > met + 5.0, "a perfect block throws back a pouncing wolf, %.0f px" % (leaper.position.x - met))
+	leaper.queue_free()
+	player.want_block = false
+	await _frames(20)
+
 	# and against a real swing
 	var goblin: Goblin = _attacker(world, player)
 	player.want_block = true
@@ -705,6 +764,39 @@ func _cone(world: Node, player: Player) -> void:
 	await _frames(3)
 
 
+## A sleeper sees nothing, hears only loud noise close by, and wakes to that or to a hit.
+func _sleeping(world: Node, player: Player) -> void:
+	_place(player, Vector2(300, 192))
+	await _frames(5)
+	var goblin: Goblin = world.call("spawn", "goblin", Vector2(340, 192))
+	goblin.face(-1)
+	goblin.sleep(60.0)
+	await _frames(30)
+	check(goblin.asleep and goblin.is_unaware() and not goblin.can_see(), "a sleeper does not see a player in front of it")
+	check(SensesView.outline(goblin).is_empty(), "the senses view draws it no sight")
+	goblin.hear(goblin.position + Vector2(10, 0), Player.CLIMB_NOISE)
+	check(goblin.asleep, "a quiet noise does not wake it, however close")
+	goblin.hear(goblin.position + Vector2(60, 0), Player.RUN_NOISE)
+	check(goblin.asleep, "a running step 60 px off does not wake it")
+	goblin.ai_on = false
+	goblin.ai_on = true
+	goblin.hear(goblin.position + Vector2(30, 0), Player.RUN_NOISE)
+	check(not goblin.asleep and goblin.awareness == Enemy.Awareness.SUSPICIOUS, "a running step close by wakes it")
+	goblin.sleep(0.1)
+	await _frames(12)
+	check(not goblin.asleep, "it wakes by itself in the end")
+	goblin.sleep(60.0)
+	goblin.take_hit(1, goblin.position.x - 10.0)
+	check(not goblin.asleep and goblin.awareness == Enemy.Awareness.ALERT, "a hit wakes it at once")
+	goblin.queue_free()
+	var sleeper: Goblin = world.call("spawn", "goblin", player.position + Vector2(20, 0))
+	sleeper.sleep(60.0)
+	await _frames(5)
+	player.face(1)
+	await _swing(player)
+	check(not is_instance_valid(sleeper) or sleeper.dead, "one swing kills a sleeping goblin")
+
+
 ## The F3 view has to agree with what enemies really hear and see.
 func _senses_view(world: Node, player: Player) -> void:
 	var view: SensesView = world.find_children("*", "SensesView", true, false)[0]
@@ -747,6 +839,25 @@ func _senses_view(world: Node, player: Player) -> void:
 	await _frames(3)
 	check(not view.visible, "F3 hides it again")
 
+	var hud: Hud = world.find_children("*", "Hud", true, false)[0]
+	hud.senses_button.pressed.emit()
+	check(view.visible, "the on-screen button shows it")
+	hud.senses_button.pressed.emit()
+	press.physical_keycode = SensesView.EASY_KEY
+	Input.parse_input_event(press)
+	await _frames(3)
+	check(view.visible, "V shows it too")
+	view.toggle()
+
+	var audio: GameAudio = world.find_children("*", "GameAudio", true, false)[0]
+	audio.played.clear()
+	_place(player, Vector2(300, 192))
+	await _frames(20)
+	player.want_dir = 1.0
+	await _frames(3)
+	player.want_dir = 0.0
+	check("step" in audio.played, "a running step is heard, played %s" % [audio.played])
+
 
 func _run() -> void:
 	var world: Node = get_parent()
@@ -754,6 +865,7 @@ func _run() -> void:
 	player.scripted = true
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		node.queue_free()
+	world.set("doze", false)  # or a test goblin could nod off in the middle of a check
 	await _frames(30)
 	check(player.is_on_floor(), "player lands on the floor")
 
@@ -786,6 +898,7 @@ func _run() -> void:
 	await _senses_view(world, player)
 	await _bodies(world, player)
 	await _cone(world, player)
+	await _sleeping(world, player)
 	await _dashing(player)
 	await _leaping(player)
 	await _slamming(world, player)

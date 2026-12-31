@@ -1,14 +1,41 @@
-## Hearts in the top left and a one-line reminder of the controls.
+## Hearts in the top left, buttons for the senses view and sound in the top right, and a one-line
+## reminder of the controls.
 class_name Hud
 extends Node2D
 
 const HEART: Array[String] = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
 
 var player: Player
+var senses: SensesView
+var senses_button: Button
+var sound_button: Button
+
+
+func _ready() -> void:
+	senses_button = _button(Vector2(264, 4), senses.toggle)
+	sound_button = _button(Vector2(264, 18), GameAudio.toggle)
+
+
+## Never takes the keyboard, and a click on it doesn't also swing the sword.
+func _button(at: Vector2, pressed: Callable) -> Button:
+	var button := Button.new()
+	button.position = at
+	button.size = Vector2(116, 12)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override(&"font_size", 8)
+	for look: StringName in [&"normal", &"hover", &"pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("2c2432") if look == &"hover" else Color("18151ac0")
+		button.add_theme_stylebox_override(look, box)
+	button.pressed.connect(pressed)
+	add_child(button)
+	return button
 
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	senses_button.text = "[V] Sight & sound: %s" % ("ON" if SensesView.shown else "off")
+	sound_button.text = "[M] Audio: %s" % ("off" if GameAudio.muted else "ON")
 
 
 func _draw() -> void:

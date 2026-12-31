@@ -1,4 +1,5 @@
 ## Enemy: what every enemy shares. It patrols, hears noises (?) and sees the player (!).
+## Some kinds doze off: asleep it sees nothing and only a loud noise close by or a hit wakes it.
 ## A kind sets the numbers in `_init`, calls `aware()` each frame, and fights when that is true
 ## or moves by `roam()` when it is not.
 class_name Enemy
@@ -14,6 +15,10 @@ const LOSE_SIGHT := 0.6
 const PATROL_REST := 1.2
 const CHEST := Vector2(0, -10)  # the part of the player it has to see, from the feet
 const PARRY_STUN := 1.0    # parried: stands open this long
+const BLOCK_STUN := 0.3    # stopped by a perfect block: thrown back as far, but open only this long
+const WAKE_NOISE := 80.0   # asleep: quieter noises never wake it, however close
+const SLEEP_HEARING := 0.4 # asleep: the part of a loud noise's reach that still wakes it
+const GROGGY := 0.8        # woken by a noise: stands this long before it looks
 
 var target: Player: set = _set_target
 var ai_on: bool = true
@@ -26,6 +31,11 @@ var sight: float = 120.0
 var view_angle: float = 32.0        # degrees to each side of straight ahead: the sight cone
 var alert_view_angle: float = 60.0  # wider once it is after the player
 var mark_height: float = 35.0   # px from the feet to the top of the ? or !
+var asleep: bool = false
+var awake_for := Vector2.ZERO   # shortest and longest wait before it dozes off; zero: never sleeps
+var asleep_for := Vector2(8.0, 16.0)
+var _sleep_in: float = 0.0
+var _wake_in: float = 0.0
 var _home: Vector2
 var _way: int = -1
 var _rest: float = 0.0
@@ -44,6 +54,10 @@ func _ready() -> void:
 	var mark := AwarenessMark.new()
 	mark.enemy = self
 	add_child(mark)
+	var snore := SnoreBubble.new()
+	snore.enemy = self
+	add_child(snore)
+	_sleep_in = randf_range(awake_for.x, awake_for.y)
 
 
 func tick(delta: float) -> void:
@@ -73,11 +87,35 @@ func attack_box() -> Rect2:
 	return hurtbox()
 
 
-## The player's blade met its attack: no damage, but the attack is lost and it stands open.
+## The player's blade or a perfect block met its attack: no damage, but it is thrown back, the attack
+## is lost and it stands open for `stun` seconds.
 ## A kind overrides this to leave its attack, then calls super.
-func parried(from_x: float) -> void:
-	_stun_left = PARRY_STUN
+func parried(from_x: float, stun: float = PARRY_STUN) -> void:
+	_stun_left = stun
 	velocity = Vector2(70.0 if global_position.x >= from_x else -70.0, -60.0)
+
+
+## Dozes off where it stands, for `seconds` unless something wakes it first.
+func sleep(seconds: float) -> void:
+	asleep = true
+	_wake_in = seconds
+	awareness = Awareness.CALM
+	velocity.x = 0.0
+
+
+func wake() -> void:
+	if not asleep:
+		return
+	asleep = false
+	_sleep_in = randf_range(awake_for.x, awake_for.y)
+	_rest = PATROL_REST
+
+
+## How far a noise of this reach carries to it, as it is now.
+func hearing(radius: float) -> float:
+	if not asleep:
+		return radius
+	return radius * SLEEP_HEARING if radius >= WAKE_NOISE else 0.0
 
 
 func is_unaware() -> bool:
@@ -85,15 +123,16 @@ func is_unaware() -> bool:
 
 
 func hear(at: Vector2, radius: float) -> void:
-	if dead or not ai_on or awareness == Awareness.ALERT or global_position.distance_to(at) > radius:
+	if dead or not ai_on or awareness == Awareness.ALERT or global_position.distance_to(at) > hearing(radius):
 		return
 	if awareness == Awareness.CALM:
-		_pause = REACT
+		_pause = GROGGY if asleep else REACT
+	wake()
 	_suspect(at)
 
 
 func can_see() -> bool:
-	if not is_instance_valid(target) or target.dead:
+	if asleep or not is_instance_valid(target) or target.dead:
 		return false
 	return in_view(target.global_position) and ray(eyes(), target.global_position + CHEST).is_empty()
 
@@ -101,6 +140,8 @@ func can_see() -> bool:
 ## Inside the sight cone, walls aside, for a player whose feet are here. The cone opens from the eyes
 ## the way it faces, and is wider and longer once it is alert. Hearing is a circle, in hear().
 func in_view(feet: Vector2) -> bool:
+	if asleep:
+		return false
 	var to: Vector2 = feet + CHEST - eyes()
 	var alert: bool = awareness == Awareness.ALERT
 	if to.length() > sight * (1.5 if alert else 1.0):
@@ -132,6 +173,16 @@ func aware(delta: float) -> bool:
 
 ## Speed to walk at while not fighting: along the patrol, or toward what it heard.
 func roam(delta: float) -> float:
+	if asleep:
+		_wake_in -= delta
+		if _wake_in <= 0.0:
+			wake()
+		return 0.0
+	if awareness == Awareness.CALM and awake_for.y > 0.0 and is_on_floor():
+		_sleep_in -= delta
+		if _sleep_in <= 0.0:
+			sleep(randf_range(asleep_for.x, asleep_for.y))
+			return 0.0
 	match awareness:
 		Awareness.SUSPICIOUS:
 			return _search(delta)
@@ -142,6 +193,8 @@ func roam(delta: float) -> float:
 
 func take_hit(damage: int, from_x: float) -> bool:
 	var landed: bool = super.take_hit(damage, from_x)
+	if landed:
+		wake()
 	if landed and not dead and is_instance_valid(target):
 		_clue = target.global_position
 		_spot()

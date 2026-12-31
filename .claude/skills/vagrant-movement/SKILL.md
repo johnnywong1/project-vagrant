@@ -30,6 +30,7 @@ vagrant-levels and check that existing levels can still be finished.
   own variable: `want_jump` only means "pressed this frame".
 - Movement modes are the `State` enum (MOVE, CLIMB, HANG, PULL_UP, DASH, STAGGERED, COLLAPSED, SLAM). Add a new mode there, not as a
   boolean. Stamina times are constants in seconds per full bar. Decide for each state what being hit, attacking and dying do.
+- Falling against a wall while pushing into it starts `CLIMB` (no button), except within `WALL_CLEAR` of the ground.
 - Climbing up ends in `HANG`, and down plus toward the wall goes back to `CLIMB`. Hanging must stay much
   cheaper than climbing.
 - A changed `body_size` also changes the hurtbox, but not the collision shape made in

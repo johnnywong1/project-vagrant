@@ -47,6 +47,7 @@ const REFILL_TIME := 1.0
 const HANDS := 17.0  # the feet hang this far below the ledge
 const PULL_TIME := 0.24
 const LOWER_TIME := 0.32  # walking off an edge into a hang
+const WALL_CLEAR := 8.0  # no grabbing a wall with the ground this close below
 const REGRAB := 0.25  # after letting go, before the hands catch again
 
 const STEP_EVERY := 0.3
@@ -127,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	if not scripted:
 		want_dir = Input.get_axis("move_left", "move_right")
 		want_jump = Input.is_action_just_pressed("jump")
-		want_attack = Input.is_action_just_pressed("attack")
+		want_attack = Input.is_action_just_pressed("attack") and get_viewport().gui_get_hovered_control() == null
 		want_dash = Input.is_action_just_pressed("dash")
 		want_block = Input.is_action_pressed("block")
 		want_sneak = Input.is_action_pressed("sneak")
@@ -237,7 +238,7 @@ func _move(delta: float) -> void:
 		if (sneaking or want_down) and is_on_floor():
 			_hang_over_edge()
 		elif not is_on_floor() and velocity.y >= 0.0 and _regrab_left <= 0.0 and want_dir != 0.0:
-			if not _catch_ledge() and want_up and _wall_beside():
+			if not _catch_ledge() and _wall_beside() and _clear_below():
 				state = State.CLIMB
 				_air_dash = true
 
@@ -260,6 +261,7 @@ func _block_hit(damage: int) -> void:
 		noise.emit(global_position, PERFECT_NOISE)
 		_spark(ClashSpark.PERFECT)
 		_once(&"perfect_block")
+		_repel()
 		return
 	var short: float = BLOCK_COST * damage - stamina
 	stamina = maxf(0.0, -short)
@@ -275,6 +277,15 @@ func _block_hit(damage: int) -> void:
 	_stagger_left = COLLAPSE_TIME if collapse else STAGGER_TIME
 	_once(&"collapse" if collapse else &"stagger")
 	velocity = Vector2(-facing * 70.0, 0.0)
+
+
+## A perfect block throws back whoever it stopped as far as a parry does, but leaves them open only briefly.
+func _repel() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node
+		if enemy.strike_in() <= 0.0 and enemy.attack_box().intersects(hurtbox()) \
+				and HB.in_front(global_position.x, facing, enemy.global_position.x):
+			enemy.parried(global_position.x, Enemy.BLOCK_STUN)
 
 
 ## Raise once, then brace or creep behind the shield; a hit's recoil plays out first.
@@ -406,7 +417,8 @@ func _footsteps(delta: float) -> void:
 		noise.emit(global_position, RUN_NOISE)
 
 
-## On a wall for as long as the player pushes toward it: up and down climb, neither holds still.
+## Falling against a wall while pushing into it grabs it, and it holds for as long as the player keeps
+## pushing: up and down climb, neither holds still.
 func _climb(delta: float) -> void:
 	if want_dash and _dash_rest <= 0.0:
 		_let_go()
@@ -507,6 +519,10 @@ func _slide_on_wall() -> void:
 	motion_mode = MOTION_MODE_FLOATING
 	move_and_slide()
 	motion_mode = MOTION_MODE_GROUNDED
+
+
+func _clear_below() -> bool:
+	return ray(global_position - Vector2(0, 2), global_position + Vector2(0, WALL_CLEAR)).is_empty()
 
 
 func _wall_beside() -> bool:

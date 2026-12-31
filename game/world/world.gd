@@ -6,6 +6,7 @@ const KINDS := {"g": "goblin", "w": "wolf"}
 var level: Level
 var player: Player
 var _restart_in: float = 1.5
+var doze: bool = true  # tests turn this off
 
 
 func _ready() -> void:
@@ -24,6 +25,9 @@ func _ready() -> void:
 	var senses := SensesView.new()
 	senses.player = player
 	add_child(senses)
+	var audio := GameAudio.new()
+	audio.player = player
+	add_child(audio)
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -28)
 	camera.limit_left = 0
@@ -34,6 +38,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	var hud := Hud.new()
 	hud.player = player
+	hud.senses = senses
 	layer.add_child(hud)
 	add_child(layer)
 	if Game.has_flag("--play-test"):
@@ -47,6 +52,8 @@ func spawn(kind: String, at: Vector2) -> Enemy:
 	enemy.add_to_group(&"enemies")
 	enemy.facing = -1
 	add_child(enemy)
+	if not doze:
+		enemy.awake_for = Vector2.ZERO
 	return enemy
 
 

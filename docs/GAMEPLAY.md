@@ -6,7 +6,8 @@ Early prototype: one test hall.
 - **Sneaking** (hold walk) is slow and silent. Sneaking off an edge hangs from it.
 - **Noise**: every other action carries its own distance; see the table below.
 - **Ledges**: jump at one and push toward it to catch it, or hold down and walk or run off an edge to
-  climb down into a hang. Jump or up pulls you up, down lets go. Down while pushing toward the wall climbs down it.
+  climb down into a hang. You stay there with nothing held. Jump or up pulls you up, down lets go.
+  Down while pushing toward the wall climbs down it.
   Jump while pushing away from the wall leaps off, and dash always dashes away from it.
 - **Dashing** covers 2.5 tiles in 0.18 s, with a 0.5 s rest between dashes. In the air it
   flies level, once per jump; catching a ledge or wall gives it back. It
@@ -17,11 +18,13 @@ Early prototype: one test hall.
 - **Broken block**: a hit you lack the stamina for does no damage itself. A little short staggers you for
   0.7 s. Short by 30% of the bar or more collapses you: flat on the ground for 1.3 s, open to hits.
 - **Perfect block**: raise it within 0.1 s before the hit and it costs nothing, even on an empty bar.
+  It throws the enemy back as far as a parry does and ends its attack, but the enemy recovers in 0.3 s.
   The block must have been down for 0.25 s first, so tapping it does not work.
 - **Parry**: swing so your blade meets an enemy's attack within 0.1 s of it starting to hit. Nobody is
-  hurt, and the enemy stands open for 1 s, which a perfect block does not do. A dash can also cut the
+  hurt, and the enemy stands open for 1 s, against 0.3 s for a perfect block. A dash can also cut the
   parrying swing short, with no wait after an earlier dash. A leaping wolf can be parried at any point in the air.
-- **Climbing**: push into a wall and hold up. At the top you hang; press up again to pull up. Stop holding up to hold still; stop pushing to let go.
+- **Climbing**: jump and push into a wall to grab it as you start to fall. Keep pushing to hold still, add up or down
+  to climb, stop pushing to let go. At the top you hang; press up again to pull up.
   Jump kicks off the wall for 40% of the bar (Space; W climbs). It still works 0.1 s after you push away.
 - **Jump slam**: down and attack in the air. You drop fast and do 2 damage to what is under or beside you,
   10 to an enemy with no mark. It is the loudest thing you can do, and holds you for 0.3 s after landing.
@@ -37,6 +40,11 @@ Early prototype: one test hall.
   into one stops there, and landing on one slides you off. Jumping over is fine.
 - **Sneak attack**: a hit on an enemy with no mark does 3 damage instead of 1.
 - **Goblins** (2 health) walk at you and rip their daggers upward when close.
+- **Sleeping**: now and then a calm goblin dozes off on its feet for 8 to 16 s, with a skull in its snore
+  bubble. It sees nothing. Only noise of 5 tiles or more (a running step upward) wakes it, and only within
+  0.4 of the usual distance. Woken by noise, it takes 0.8 s before it looks. A hit wakes it at once,
+  and counts as a sneak attack. Wolves don't sleep.
+- **Sound**: music, cave ambience and effects. M, or the button top right, mutes.
 - **Wolves** (3 health) run you down, hop when very close and pounce in a long arc from farther
   off. Move out from under the arc, or hit them on landing.
 - Falling to zero hearts restarts the hall.
@@ -72,14 +80,16 @@ Early prototype: one test hall.
 | Dash | L, C | B |
 | Jump slam | Down + attack in the air | Down + X in the air |
 | Restart | R | Start |
-| Show sound and enemy sight (debug) | F3 | |
+| Show sound and enemy sight | V, F3 or the button top right | |
+| Mute | M or the button top right | |
 
 In the F3 view, blue rings are your noises: an enemy hears one that reaches the dot at its feet.
 Colored areas are what enemies see: green calm, yellow suspicious, red alert. You are seen when the
-dot on your chest is inside one. No rings means you are silent.
+dot on your chest is inside one. No rings means you are silent. A sleeper's dot is violet, and it wakes
+when a ring's violet inner circle reaches it.
 
 ## Not built yet
 
 Hobgoblin, slime, turtle, bat, flying eye, Deep One and Grave Warden have art but no behaviour.
 The other six heroes have art but cannot be chosen, and only the
-warrior has move animations. No hurt or death frames. No sound.
+warrior has move animations. No hurt or death frames.

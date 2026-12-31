@@ -1,17 +1,20 @@
-## Debug view of stealth, off until F3: the player's noises spreading out, and what each enemy can see.
+## Debug view of stealth, off until V, F3 or the button on screen: the player's noises spreading out, and what each enemy can see.
 ## It draws what the game itself uses (the `noise` signal, Enemy.in_view, Enemy.eyes and real walls),
 ## so changing those numbers changes the picture. An enemy hears a noise when the ring reaches the dot
 ## at its feet, and sees the player when the dot on the player's chest is inside its colored area.
+## A sleeper sees nothing; its dot is violet, and it wakes when a ring's violet inner circle reaches it.
 class_name SensesView
 extends Node2D
 
 const KEY := KEY_F3
+const EASY_KEY := KEY_V  # F3 needs Fn on many laptops
 const SPREAD := 0.25  # seconds for a ring to grow to its full reach. Enemies hear it at once
 const FADE := 0.6     # then how long the full reach stays, fading
 const RAY_STEP := PI / 360.0
 const FAR := 1000.0   # beyond any enemy's sight
 
 const SOUND := Color("8fd0e8")
+const ASLEEP := Color("b08ae0")
 const VISION := {
 	Enemy.Awareness.CALM: Color("9fc46a"),
 	Enemy.Awareness.SUSPICIOUS: Color("e0c060"),
@@ -35,9 +38,13 @@ func _ready() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY:
-		shown = not shown
-		visible = shown
+	if key != null and key.pressed and not key.echo and key.physical_keycode in [KEY, EASY_KEY]:
+		toggle()
+
+
+func toggle() -> void:
+	shown = not shown
+	visible = shown
 
 
 func _physics_process(delta: float) -> void:
@@ -53,10 +60,13 @@ func _on_noise(at: Vector2, radius: float) -> void:
 
 
 func _draw() -> void:
+	var sleeper: Enemy = null
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node
 		_draw_vision(enemy)
-		_draw_dot(enemy.global_position, SOUND)
+		if enemy.asleep and not enemy.dead:
+			sleeper = enemy
+		_draw_dot(enemy.global_position, ASLEEP if enemy.asleep else SOUND)
 	for ring: Dictionary in rings:
 		var age: float = ring["age"]
 		var radius: float = ring["radius"]
@@ -64,6 +74,9 @@ func _draw() -> void:
 		var grown: float = radius * clampf(age / SPREAD, 0.0, 1.0)
 		draw_circle(ring["at"], grown, Color(SOUND, 0.08 * strength))
 		draw_arc(ring["at"], maxf(grown, 1.0), 0.0, TAU, 64, Color(SOUND, 0.9 * strength), 1.0)
+		var woken: float = sleeper.hearing(radius) if sleeper != null else 0.0
+		if woken > 0.0:
+			draw_arc(ring["at"], maxf(minf(grown, woken), 1.0), 0.0, TAU, 48, Color(ASLEEP, 0.9 * strength), 1.0)
 	if not player.dead:
 		_draw_dot(player.global_position + Enemy.CHEST, Color.WHITE)
 

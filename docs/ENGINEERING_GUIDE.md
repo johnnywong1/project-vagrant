@@ -9,7 +9,9 @@
 | `game/world/player.gd` | Input, movement, sneaking, climbing, stamina, dash, block, sword swing and parry; the `noise` signal |
 | `game/world/enemy.gd` | Shared by all enemies: patrol, hearing, sight, awareness |
 | `game/world/pushboxes.gd` | Keeps the player and enemies from overlapping |
-| `game/ui/senses_view.gd` | F3 debug view of noises and enemy sight, drawn from the real rules |
+| `game/audio/game_audio.gd`, `audio/` | Music and effects, driven by signals and state; licenses in `audio/CREDITS.md` (CC0 only) |
+| `game/ui/snore_bubble.gd` | The bubble over a sleeping enemy |
+| `game/ui/senses_view.gd` | V / F3 view of noises and enemy sight, drawn from the real rules |
 | `game/ui/` | HUD, stamina bar, the ? and ! marks, the spark when a hit is stopped |
 | `game/world/goblin.gd`, `wolf.gd` | Enemy behaviour |
 | `game/world/level.gd` | Builds tiles, collision and spawns from a level file |

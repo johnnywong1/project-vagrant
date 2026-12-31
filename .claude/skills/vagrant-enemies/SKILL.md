@@ -33,7 +33,7 @@ the ? and ! marks. Copy the closest one:
 - `_physics_process`: call `tick(delta)`, handle `dead`, act only when `in_control()`, move, animate.
 - Attack frames: `sprite.frame in [1, 2]` with one `_has_hit` flag, so one swing hits once.
 - To be parried, it must override `strike_in()` (seconds until it can hit, INF when not attacking), `attack_box()`
-  and `parried()` (leave the attack, then `super`). Use `attack_box()` for its own hit too.
+  and `parried(from_x, stun)` (leave the attack, then `super`); a perfect block calls it too, with a shorter stun. Use `attack_box()` for its own hit too.
 - If it has an attack state, override `take_hit` to leave it when hit, as the wolf does.
 - Animation names differ: wolf and wolf_grey have `run`, `hop` and `pounce`; the rest have `walk` and `attack`.
 - Flyers must cancel the gravity that `tick` adds.
@@ -51,4 +51,4 @@ Senses live only in `Enemy`: a sight cone (`view_angle`, `alert_view_angle`, `si
 and circular hearing through walls. Set the angles to 180 for a kind that sees all around.
 Bodies are kept apart by `pushboxes.gd`, not physics, so an enemy that moves by script should step
 relative to where it is (as the wolf's arc does), never jump to an absolute x. Light plays no part yet. Noise passes
-through walls.
+through walls. A kind sleeps if `_init` sets `awake_for` (goblins do); the rules are in `enemy.gd`.

@@ -31,6 +31,8 @@ There are no Area2D hitboxes. The level is on collision layer 1, actors on layer
 - `enemy.gd`: patrol, hearing, sight cones, ? and !, parry stun. A sneak attack is extra damage on an unmarked enemy.
   Enemies have no block; only the player blocks.
 - `pushboxes.gd` stops bodies overlapping. `game/ui/` has the stamina bar, marks, clash spark and F3 view.
+- Sound: `game/audio/game_audio.gd` tells actions apart by the `noise` radius (the `*_NOISE` constants), so a new
+  noise with a new radius needs a case there. Headless runs play nothing but still fill `played`.
 - Animations: rows in `art/sprites.json`, started by name in `player.gd` (`play` loops, `_once` restarts).
   Only the warrior has move rows (from `tools/moves.py`); `roll` is drawn but unused.
 
@@ -53,7 +55,7 @@ There are no Area2D hitboxes. The level is on collision layer 1, actors on layer
 
 ## Not in the code yet
 
-Saving, skills or stats, items, traps, fall damage, audio (`noise` is stealth only). Adding one of these is a new
+Saving, skills or stats, items, traps, fall damage. Adding one of these is a new
 system: agree on the design first, give it its own folder under `game/`, and add it to the file map.
 
 ## Finish

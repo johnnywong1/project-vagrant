@@ -140,9 +140,9 @@ func strike_in() -> float:
 	return maxf(0.0, left / 1000.0)
 
 
-func parried(from_x: float) -> void:
+func parried(from_x: float, stun: float = PARRY_STUN) -> void:
 	_end_attack()
-	super(from_x)
+	super(from_x, stun)
 
 
 func _end_attack() -> void:

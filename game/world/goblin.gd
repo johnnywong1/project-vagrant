@@ -1,4 +1,4 @@
-## Goblin: patrols, and once it sees you walks at you and rips its dagger upward when close.
+## Goblin: patrols, sometimes dozes off standing, and once it sees you walks at you and rips its dagger upward when close.
 class_name Goblin
 extends Enemy
 
@@ -11,6 +11,7 @@ var _has_hit: bool = false
 
 func _init() -> void:
 	setup("goblin", Vector2(12, 18), 2)
+	awake_for = Vector2(5.0, 25.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -30,7 +31,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		attacking = false
 	move_and_slide()
-	if not attacking:
+	if asleep:
+		play(&"idle")
+		sprite.pause()  # asleep on its feet: held still
+	elif not attacking:
 		play(&"walk" if absf(velocity.x) > 2.0 else &"idle")
 
 
@@ -42,10 +46,10 @@ func strike_in() -> float:
 	return time_to_frame(1) if attacking and sprite.frame < 3 and not _has_hit else INF
 
 
-func parried(from_x: float) -> void:
+func parried(from_x: float, stun: float = PARRY_STUN) -> void:
 	attacking = false
-	_cooldown = 0.5
-	super(from_x)
+	_cooldown = 1.0
+	super(from_x, stun)
 
 
 func _think() -> void:
